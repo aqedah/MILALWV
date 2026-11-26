@@ -54,6 +54,12 @@ function qcCardHTML(Q,cd,i){ const k=String(i), c=cd.c; let f="";
   return `${i?`<div class="qcjoin"><span>그리고 같은 절 안의 <b>다른 낱말</b></span><select data-qcop="${k}" aria-label="앞 낱말과의 순서">${QC_OPS.map(([v,n])=>`<option value="${v}"${(cd.op||"")===v?" selected":""}>${n}</option>`).join("")}</select></div>`:""}
   <div class="qcard"><div class="qch"><b>${Q.tgt==="word"?"찾을 낱말":"낱말 "+(QC_N[i]||i+1)}</b>${del}</div><div class="qfs">${f}</div><p class="qcnote">이 카드의 조건은 모두 <b>한 낱말</b>이 함께 갖춰야 합니다.${cd.fn?" '문장 속 역할'은 그 낱말이 들어 있는 구(주어·목적어…)의 역할입니다.":""}</p></div>`; }
 function qcJobHTML(){ return `<div class="qcjob"><span class="label">예시 — 욥기에서 말하는 이별로 좁히기 <small>(장 단위)</small></span><div class="achips">${QC_JOB.map(([a,z,n])=>`<button class="achip" data-rjob="${a}-${z}">${n} · 욥 ${a}–${z}장</button>`).join("")}</div><p class="lead" style="margin:2px 0 0;font-size:12.5px">장으로 나눈 대략의 구간입니다. 장 안의 서술 문장(예: 32:1–5, 38:1)이나 짧은 대답(40:3–5)도 함께 들어갑니다. 서술만·인물의 말만 보려면 절의 조건 '누구의 말'을 쓰세요.</p></div>`; }
+/* 화면 — 2026-11-26 목사님: '문법·문장 모양'과 '고급 검색'(둘 다 같은 TF 엔진)을 한 화면으로 합침.
+   맨 위 세 칸: ① 카드(쉬운 검색) ② 상자 ③ 검색식 — 같은 조건을 세 모양으로 보여 줄 뿐이고, 오갈 때 조건은 그대로 옮겨 간다(카드로 못 담는 식만 카드로 못 감) */
+function qModeBar(cur){ const S=view.st;
+  return `${S.rtFrom?`<div class="srcnote rtfrom"><span><b>읽는 도구</b>에서 왔습니다 — ${esc(S.rtFrom)}</span><button class="mtog back" id="rtBack">← 읽는 도구로</button></div>`:""}${S.fromText?`<div class="srcnote"><span><button class="mtog back" id="qcBackText">← 본문으로 돌아가기 (${esc(S.fromText.ref)})</button></span></div>`:""}<p class="lead qscope" style="margin:4px 0 8px">찾는 곳은 <b>현재 ${esc((window.rScopeLabel&&rScopeLabel())||stRangeLabel())}</b>입니다.</p>
+  <div class="qmodes" role="tablist" aria-label="조건을 만드는 방법">${[["card","카드","쉬운 검색"],["blocks","상자","고급 · 여러 겹"],["text","검색식","고급 · 직접 쓰기"]].map(([k,n,d])=>`<button role="tab" aria-selected="${cur===k}" data-qm="${k}"${k!=="card"?' class="adv"':""}><b>${n}</b><small>${d}</small></button>`).join("")}</div>
+  ${cur==="card"?`<p class="lead qmlead">조건을 카드로 고르면 됩니다. 카드로 담을 수 없는 조건(구·절을 여러 겹으로, '맨 앞에', 이름 관계, 정규식)은 <b>상자</b>나 <b>검색식</b> 칸에서 — 지금 조건이 그대로 옮겨 갑니다.</p>`:`<p class="lead qmlead"><span class="qadvb">고급 검색</span> Text-Fabric 검색식 — 원문 자료(BHSA)의 단위(절 › 구 › 낱말)를 겹쳐 넣어 찾습니다. ${cur==="blocks"?"상자를 겹쳐 만듭니다.":"식을 직접 씁니다(두 칸씩 들여쓰기)."} 카드로 담을 수 있는 조건이면 <b>카드</b> 칸으로 돌아갈 수 있습니다.</p>`}`; }
 /* 화면 */
 function qcRender(){ const S=view.st; S.qc ||= qcNew("word");
   /* 다른 길(예시 단계·0건 진단·보관함·검색 메모)로 식이 바뀌었으면 카드로 다시 읽는다. 못 읽으면 고급 검색으로 */
@@ -61,7 +67,7 @@ function qcRender(){ const S=view.st; S.qc ||= qcNew("word");
   if(qCanonT(cur)!==qCanonT(qGen(qcBlock(S.qc)))){ const Q=qcFromText(cur); if(Q){ S.qc=Q; qcSync(); } else if(cur.trim()){ S.qui="adv"; S.qEdit=true; return renderQuery(); } else qcSync(); }
   else if(!S.qb||S.qMode!=="blocks") qcSync();
   const Q=S.qc, R=S.qres, hasRes=!!(R&&(R.hits||R.err));
-  let h=`<section class="sec">${S.fromText?`<div class="srcnote"><span><button class="mtog back" id="qcBackText">← 본문으로 돌아가기 (${esc(S.fromText.ref)})</button></span></div>`:""}<h2 class="qtitle">문법·문장 모양으로 찾기</h2><p class="lead" style="margin:0 0 8px">찾는 곳은 <b>현재 ${esc(rScopeLabel()||stRangeLabel())}</b>입니다.</p>
+  let h=`<section class="sec">${qModeBar("card")}
     <span class="label">무엇을 찾으시나요?</span><div class="qctgt">${[["word","낱말","한 낱말의 사전형·품사·동사 형태"],["clause","절","절의 종류, 한 절 안의 여러 낱말"]].map(([k,n,d])=>`<button aria-checked="${Q.tgt===k}" data-qctgt="${k}"><b>${n}</b><small>${d}</small></button>`).join("")}</div>`;
   const clBox=`<div class="qfs">${qcSel("cl","typ",qcTyOpts(),Q.cl.typ,"절의 종류")}${qcSel("cl","domain",[["N","서술"],["Q","인물의 말"],["D","담화(율법·시 등)"]],Q.cl.domain,"누구의 말")}</div>`;
   if(Q.tgt==="clause") h+=`<div class="qcbox"><div class="qch"><b>절의 조건</b></div>${clBox}</div>`;
@@ -72,7 +78,7 @@ function qcRender(){ const S=view.st; S.qc ||= qcNew("word");
   h+=`${hasRes?qChangedNote():""}<div class="row"><button class="btn" id="qRun" style="flex:1">${hasRes?"다시 찾기":"찾기"}</button><button class="btn ghost small" id="qSave">보관</button><button class="btn ghost small" id="qSaved">보관함 ${qSavedList().length}</button></div>`;
   h+=qcJobHTML();
   h+=`<details class="mdet qqd"${S.qOpenQs?" open":""}><summary>예시로 시작하기</summary><div class="qqs">${Q_QUESTIONS.filter(x=>x.key!=="__custom").map(x=>`<button class="qq${S.qkey===x.key?" on":""}" data-qcq="${esc(x.key)}"><b>${esc(x.q)}</b><small>${esc(x.desc)}</small></button>`).join("")}</div></details>`;
-  h+=`<div class="qadv"><span class="qadvb">고급 검색</span><b>Text-Fabric 검색식</b><p>구·절을 여러 겹으로 넣거나, '맨 앞에'·이름 관계·정규식 같은 조건이 필요할 때 씁니다. 지금 카드의 조건을 그대로 검색식으로 옮겨 시작합니다.</p><button class="btn small" id="qcToAdv">고급 검색식으로 열기 ›</button></div></section>`;
+  h+=`</section>`;
   if(R) h+=qResultsHTML(R);
   return h; }
 function qCanonT(t){ const P=qParse(t||""); return P.err?"!"+t:qCanon(P); }
@@ -98,6 +104,7 @@ function bindQueryCards(m){ const S=view.st, Q=S.qc; if(!Q) return; const rr=()=
   m.querySelectorAll("[data-qcq]").forEach(b=>b.onclick=()=>{ const k=b.dataset.qcq, t=Q_RECIPES[k]; S.qkey=k; S.qstep=0; S.qOpenQs=false; const C=qcFromText(t); if(C){ S.qc=C; qcSync(); } else { S.qui="adv"; S.qEdit=true; S.qMode="text"; S.qt=t; } qExec(); render(); document.getElementById("qResults")?.scrollIntoView({block:"start"}); });
   m.querySelectorAll(".qqd").forEach(d=>d.ontoggle=()=>{ S.qOpenQs=d.open; });
   const adv=m.querySelector("#qcToAdv"); if(adv) adv.onclick=()=>{ qcSync(); S.qui="adv"; S.qEdit=true; S.qMode="text"; S.qkey=S.qkey||null; render(); scrollTo({top:0}); };
+  m.querySelectorAll(".qmodes [data-qm]").forEach(b=>b.onclick=()=>{ const k=b.dataset.qm; if(k==="card") return; qcSync(); S.qui="adv"; S.qEdit=true; S.qMode=k; if(k==="text") S.qt=qGen(S.qb); const y=scrollY; render(); scrollTo({top:y}); });
   const bt=m.querySelector("#qcBackText"); if(bt) bt.onclick=()=>leaveWordToText();
 }
 /* 결과 보기 전환: '맞은 낱말 모아 보기' — 카드(낱말 상자)마다 맞은 낱말을 사전형별로 세고 형태를 덧붙인다 */

@@ -10,7 +10,7 @@ const R_START=[
   {k:"repeat",t:"반복되는 낱말 찾기",d:"이 장(또는 묶은 장들)에서 유난히 자주 나오는 낱말",go:{mode:"tool",tool:"반복"}},
   {k:"usage",t:"낱말의 다른 용례 찾기",d:"한 낱말이 구약 전체에서 어디에(책별로) 쓰였는지",go:{mode:"word"}},
   {k:"compare",t:"두 본문 비교하기",d:"관계가 있다고 보는 두 본문의 언어 근거 — 같은 순서로 이어진 말·드물게 함께 쓰인 낱말",go:{mode:"compare"}},
-  {k:"query",t:"문법·문장 모양으로 찾기",d:"낱말의 형태, 절의 종류, 한 절 안의 여러 낱말을 조건 카드로 묶어 찾기 · 고급 검색(TF 검색식)도 여기서",go:{mode:"query"}}];
+  {k:"query",t:"문법·문장 모양 찾기",d:"낱말의 형태, 절의 종류, 한 절 안의 여러 낱말을 조건 카드로 묶어 찾기 · 고급 검색(TF 검색식)도 여기서",go:{mode:"query"}}];
 const R_FLOW=[["화자","서술과 인물의 말"],["장면","장면이 바뀌는 단서"],["전환","서술 흐름이 바뀌는 단서"],["인물","주어로 나온 이름"]];
 /* 흐름 도구 결과 위의 공통 상자: 앱이 무슨 규칙으로 찾았는지(사실)와, 그 뜻은 본문에서 판단할 일임을 나눠 적는다 */
 const toolRule=(rule,judge)=>`<div class="trule"><p><b>찾은 규칙</b> ${rule}</p><p><b>판단은 본문에서</b> ${judge}</p></div>`;
@@ -31,16 +31,18 @@ const R_ICON={
   code:'<path d="M9 4c-2 0-3 1-3 3v2.5c0 1.3-.8 2.5-2 2.5 1.2 0 2 1.2 2 2.5V17c0 2 1 3 3 3M15 4c2 0 3 1 3 3v2.5c0 1.3.8 2.5 2 2.5-1.2 0-2 1.2-2 2.5V17c0 2-1 3-3 3"/>',
   pin:'<path d="M12 21s-6.5-6.4-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.6 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/>',
   wave:'<path d="M3 9c3-3 6 3 9 0s6 3 9 0M3 15c3-3 6 3 9 0s6 3 9 0"/>'};
-const R_TABS=[["flow","흐름 관찰","wave"],["find","낱말·문법 찾기","usage"],["map","지도에서 보기","pin"]];
+const R_TABS=[["flow","읽는 도구","wave"],["find","낱말·문법 찾기","usage"],["map","지도에서 보기","pin"]];
 const R_FLOWT=[["tool:반복","반복","되풀이되는 말","repeat"],["tool:화자","화자","서술과 인물의 말","speak"],["tool:장면","장면","장면이 바뀌는 단서","scene"],["tool:전환","전환","서술 흐름이 바뀌는 단서","shift"],["tool:인물","인물","주어로 나온 이름","person"],["theory","바탕이 되는 생각","내러티브 비평으로 읽기","book"]];
-const R_FINDT=[["usage","낱말의 다른 용례","한 낱말이 구약 어디에(책별로)","usage"],["query","문법·문장 모양","조건 카드로 묶어 찾기","cards"],["compare","두 본문 비교","같은 순서로 이어진 말·드문 낱말","compare"],["adv","고급 검색","Text-Fabric 검색식 직접 쓰기","code"]];
+/* 2026-11-26 목사님: '문법·문장 모양'과 '고급 검색'을 한 칸으로(안에서 카드·상자·검색식을 오감) */
+const R_FINDT=[["query","문법·문장 모양 찾기","카드로 쉽게 · 상자·검색식(Text-Fabric)으로 깊이","cards"],["usage","낱말의 다른 용례","한 낱말이 구약 어디에(책별로)","usage"],["compare","두 본문 비교","같은 순서로 이어진 말·드문 낱말","compare"]];
 const rTile=([k,t,d,ic])=>`<button class="rtile" data-rstart="${k}">${RI(R_ICON[ic])}<b>${esc(t)}</b><small>${esc(d)}</small></button>`;
 function rChLabel(){ const R=view.st.R; if(!R) return ""; if(rHasV(R)) return rTxt(R); const u=R.b===19?"편":"장"; return R.c1===1&&R.c2===rBookLast(R.b)?`${PLAN.full[R.b-1]} 전체`:`${PLAN.full[R.b-1]} ${R.c1===R.c2?R.c1:R.c1+"–"+R.c2}${u}`; }
 function rTab(){ const S=view.st; if(!S.rtab){ try{ S.rtab=localStorage.getItem("milal-rtab")||"flow"; }catch(e){ S.rtab="flow"; } } return R_TABS.some(t=>t[0]===S.rtab)?S.rtab:"flow"; }
 function renderResearchStart(){ const S=view.st, tab=rTab();
   let h=`<section class="sec"><h2 class="qtitle">무엇을 살펴볼까요?</h2>${window.nbStartHTML?nbStartHTML():""}<div class="rtabs" role="tablist">${R_TABS.map(([k,n,ic])=>`<button role="tab" aria-selected="${tab===k}" data-rtab="${k}">${RI(R_ICON[ic])}<span>${n}</span></button>`).join("")}</div>`;
-  if(tab==="flow") h+=`<p class="lead rlead">살펴볼 곳은 <b>현재 ${esc(rChLabel())}</b>입니다. 다른 본문을 보려면 <button class="rhere" id="rPickText">여기</button>를 눌러 고르세요.</p><p class="lead rsub">이야기를 읽는 눈(내러티브 비평)으로 — 되풀이, 말하는 이, 장면, 흐름, 인물을 봅니다.</p><div class="rgrid g3">${R_FLOWT.map(rTile).join("")}</div>`;
-  else if(tab==="find") h+=`<p class="lead rlead">${S.wide?`살펴볼 곳은 <b>구약 전체</b>입니다(범위 없음). ${esc(rChLabel())}만 보려면 <button class="rhere" id="rFreeOff">여기</button>를 누르세요.`:`살펴볼 곳은 <b>현재 ${esc(rChLabel())}</b>입니다. 자유롭게 연구하고 싶으면 <button class="rhere" id="rFree">여기</button>를 눌러 시작하세요.`}</p><p class="lead rsub">원문 자료(BHSA)에서 낱말·형태·문장 모양을 찾습니다.</p><div class="rgrid g2">${R_FINDT.map(rTile).join("")}</div><p class="lead" style="margin-top:10px"><button class="mtog" id="rSaved">보관한 검색식</button></p>`;
+  S.rtFrom=null;
+  if(tab==="flow") h+=window.renderReadTools?renderReadTools():"";
+  else if(tab==="find") h+=`<p class="lead rlead">${S.wide?`살펴볼 곳은 <b>구약 전체</b>입니다(범위 없음). ${esc(rChLabel())}만 보려면 <button class="rhere" id="rFreeOff">여기</button>를 누르세요.`:`살펴볼 곳은 <b>현재 ${esc(rChLabel())}</b>입니다. 자유롭게 연구하고 싶으면 <button class="rhere" id="rFree">여기</button>를 눌러 시작하세요.`}</p><p class="lead rsub">원문 자료(BHSA)에서 낱말·형태·문장 모양을 찾습니다.</p><div class="rgrid g2 rfind">${R_FINDT.map(rTile).join("")}</div><p class="lead" style="margin-top:10px"><button class="mtog" id="rSaved">보관한 검색식</button></p>`;
   else h+=window.renderMapTab?renderMapTab():"";
   return h+`</section>`; }
 /* UX 시안: 낱말 찾기 첫 화면에 이 범위에서 자주 나오는 낱말 5개를 보기로 — 누르면 바로 그 낱말의 용례 */
@@ -91,7 +93,7 @@ function wordFromText(li){ const S=view.st; if(S.mode==="verse") S.fromText={R:{
 function returnToText(){ const S=view.st, F=S.fromText; if(!F) return false; S.fromText=null; setRange(F.R); S.mode="verse"; S.rd=F.rd; S.vc=F.vc; S.rv=F.rv; S.rw=F.rw; render(); scrollTo({top:F.y}); requestAnimationFrame(()=>scrollTo({top:F.y})); return true; }
 function leaveWordToText(){ try{ if(history.state&&history.state.milal==="word"){ history.back(); return; } }catch(e){} returnToText(); }
 if(!window.__wordPop){ window.__wordPop=true; addEventListener("popstate",()=>{ const S=view.st; if(S.fromText&&(S.mode==="word"||S.mode==="query")) returnToText(); }); }
-function rModeName(m){ return ({tool:"본문의 흐름",word:"낱말의 다른 용례",query:"문법·문장 모양으로 찾기",compare:"두 본문 비교",theory:"바탕이 되는 생각",study:"본문 연구 노트"})[m]||""; }
+function rModeName(m){ return ({tool:"본문의 흐름",word:"낱말의 다른 용례",query:"문법·문장 모양 찾기",compare:"두 본문 비교",theory:"바탕이 되는 생각",study:"본문 연구 노트"})[m]||""; }
 let SD=null, SDload=null, SDerr="";
 view.st ||= {mode:"verse",vMode:"struct",range:"day",rb:1,rc1:1,rc2:0,lex:null,dom:"",vs:"",vt:"",vi:0,sel:-1,tool:"",more:1,q:""};
 const SP_K={verb:"동사",subs:"명사",nmpr:"고유명사",adjv:"형용사",advb:"부사",prep:"전치사",conj:"접속사",prps:"인칭대명사",prde:"지시대명사",prin:"의문대명사",intj:"감탄사",nega:"부정어",inrg:"의문사",art:"관사"};
@@ -458,6 +460,8 @@ function bindStudy(m){
   const rfo=m.querySelector("#rFreeOff"); if(rfo) rfo.onclick=()=>{ S.wide=false; render(); };
   const rpt=m.querySelector("#rPickText"); if(rpt) rpt.onclick=()=>{ S.pick=true; S.pk={b:S.R?S.R.b:1,c1:null,c2:null}; render(); scrollTo({top:0}); };
   if(S.mode==="start"&&window.bindMapTab) bindMapTab(m);
+  if(S.mode==="start"&&window.bindReadTools) bindReadTools(m);
+  const rtb=m.querySelector("#rtBack"); if(rtb) rtb.onclick=()=>{ S.mode="start"; S.rmode="start"; S.rtab="flow"; render(); const el=S.rtOpen&&document.querySelector(`.rtrow[data-rtk="${S.rtOpen}"]`); if(el) el.scrollIntoView({block:"start"}); else scrollTo({top:0}); };
   m.querySelectorAll("[data-rstart]").forEach(b=>b.onclick=()=>{ const k=b.dataset.rstart; if(k==="adv"){ S.qui="adv"; S.qEdit=true; S.qMode="text"; S.qt=S.qt||"clause\n  word\n"; S.qkey=null; S.qres=null; S.mode="query"; S.rmode="query"; render(); scrollTo({top:0}); return; } if(k.startsWith("tool:")){ S.mode="tool"; S.tool=k.slice(5); S.sub=""; S.godv=null; } else if(k==="theory"){ S.mode="theory"; } else { const x=R_START.find(y=>y.k===k); S.mode=x.go.mode; if(x.go.tool){ S.tool=x.go.tool; S.sub=""; S.godv=null; } } if(S.mode==="tool"&&S.range==="all") S.range="book"; S.rmode=S.mode; render(); scrollTo({top:0}); });
   const rsv=m.querySelector("#rSaved"); if(rsv) rsv.onclick=()=>{ S.mode="query"; S.rmode="query"; render(); if(window.qOpenSaved) qOpenSaved(); };
   m.querySelectorAll("[data-sat]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); openAtomSheet(S.R.b,+b.dataset.sat); });

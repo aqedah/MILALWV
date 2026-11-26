@@ -511,3 +511,58 @@ h3{font-size:14px;margin:14px 0 4px}
 /* TBESH 이름 설명 (2026-11-03) */
 .tbnames p{margin:0 0 6px;line-height:1.5}.tbnames p:last-child{margin-bottom:0}
 .sdetail dd.tbnames{grid-column:1/-1}
+/* 문법·문장 모양 찾기 — 카드·상자·검색식 세 칸 (2026-11-26) */
+.qmodes{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:0;margin:2px 0 8px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.qmodes button{display:grid;gap:1px;border:0;border-left:1px solid var(--line);background:none;color:var(--ink);padding:9px 6px;font:inherit;text-align:center}
+.qmodes button:first-child{border-left:0}
+.qmodes button b{font-size:15px}.qmodes button small{font-size:11.5px;color:var(--muted);line-height:1.3}
+.qmodes button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}.qmodes button[aria-selected="true"] small{color:inherit;opacity:.85}
+.qmodes button.adv[aria-selected="true"]{background:#7A2E2E;color:#fff}
+.qmodes button.adv:not([aria-selected="true"]) small{color:#7A2E2E}
+.qmlead{font-size:13px;margin:0 0 10px}
+/* 연구 · 낱말·문법 찾기: 합친 '문법·문장 모양 찾기'는 한 줄 넓게 */
+.rfind .rtile:first-child{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;justify-items:start;align-items:center;text-align:left;min-height:0;padding:14px 16px;gap:2px 14px}
+.rfind .rtile:first-child svg{grid-row:1/3}
+.rfind .rtile:first-child b{font-size:16px}.rfind .rtile:first-child small{display:block;font-size:12px}
+.rfind .rtile:first-child>b,.rfind .rtile:first-child>small{grid-column:2}
+/* 연구 · 읽는 도구 (2026-11-26 CBSR 책머리 6–11쪽) */
+.rth{font-size:16px;margin:20px 0 8px;color:var(--ink);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}.rth small{font-size:12px;font-weight:400;color:var(--muted)}
+.rtgen{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:12px 14px;margin:10px 0 4px}
+.rtgh{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}.rtgh .label{margin:0}.rtgh b{font-size:18px;color:var(--accent)}
+.rtgnote{font-size:12.5px;margin:0 0 8px}
+.rtchips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+.rtchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg,#fff);color:var(--ink);border-radius:999px;padding:5px 11px 5px 6px;font:inherit;font-size:13.5px}
+.rtchip span{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:12px;padding:0 4px}
+.rtgall{margin-top:6px}
+.rtgl{display:grid;gap:8px;margin:6px 0}
+.rtg{border:1px solid var(--line);border-radius:12px;padding:9px 12px;background:var(--card)}.rtg.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.rtg b{color:var(--accent);font-size:15px}.rtg p{margin:3px 0;font-size:13.5px}.rtg small{color:var(--muted);font-size:12px}
+.rtgt{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.rtgt span{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+.rtside{margin:2px 0 6px}
+.rtlist{display:grid;gap:6px}
+.rtrow{border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.rtrow>summary{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;list-style:none}.rtrow>summary::-webkit-details-marker{display:none}
+.rtrow>summary::after{content:"▾";margin-left:6px;color:var(--muted);font-size:12px}.rtrow[open]>summary::after{content:"▴"}
+.rtsym{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:15px;letter-spacing:-.02em}
+.rtrow.rec .rtsym{background:var(--accent);color:var(--accent-ink)}
+.rtnm{flex:1;display:grid;gap:1px;min-width:0}.rtnm b{font-size:15.5px}.rtnm small{font-size:12px;color:var(--muted)}
+.rttags{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.rttag{font-size:11px;border-radius:999px;padding:1px 7px;background:var(--accent);color:var(--accent-ink);white-space:nowrap}.rttag.app{background:none;color:var(--accent);border:1px solid var(--accent)}
+.rtbody{padding:0 14px 12px;border-top:1px dashed var(--line)}.rtbody>p{margin:9px 0;font-size:14.5px;line-height:1.6}
+.rtk{display:inline-block;font-size:11.5px;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:6px;padding:0 6px;margin-right:6px;vertical-align:1px}
+.rtgos{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.rtgo{border:0;background:none;color:var(--accent);text-decoration:underline;font:inherit;font-size:13.5px;padding:2px 0}
+.rtapp{border-top:1px solid var(--line);margin-top:6px;padding-top:8px}.rtapp .row{flex-wrap:wrap;gap:6px}.rtapp .lead{font-size:12.5px;margin:6px 0 0}
+.rtapp .btn.on{background:var(--accent-soft)}
+.rtirony{display:grid;gap:6px;margin:6px 0}.rtirony>div{border-left:3px solid var(--accent);padding:2px 0 2px 10px}.rtirony p{margin:3px 0;font-size:13.5px}
+.rtframe{margin-top:10px}.rtfl{margin:6px 0;padding-left:18px}.rtfl li{margin:4px 0;font-size:14px}
+.rtpair{margin:12px 0 0;border:1px dashed var(--line);border-radius:12px;padding:10px 14px;font-size:13.5px}.rtpair ul{margin:6px 0 0;padding-left:18px}.rtpair li{margin:3px 0}
+.rtlens{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.rtlens>div{background:var(--accent-soft);border-radius:12px;padding:9px 12px}.rtlens p{margin:4px 0 0;font-size:13px}
+@media(max-width:420px){.rtlens{grid-template-columns:1fr}}
+.rtapp .btn.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.rmini{grid-template-columns:repeat(5,1fr);gap:6px}.rmini .rtile{min-height:0;padding:10px 4px 9px;gap:2px;border-radius:12px}.rmini .rtile svg{width:24px;height:24px}.rmini .rtile b{font-size:14px}.rmini .rtile small{font-size:11px}
+@media(max-width:520px){.rmini .rtile small{display:none}}
+.rtfrom{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rtcg{font-size:12.5px;color:var(--muted);min-width:34px;align-self:center}
+:root[data-theme="dark"] .qmodes button.adv:not([aria-selected="true"]) small{color:#E3A5A5}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .qmodes button.adv:not([aria-selected="true"]) small{color:#E3A5A5}}

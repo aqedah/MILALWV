@@ -5,11 +5,11 @@ const { chromium, devices } = require('playwright'); const OUT = (process.argv[2
 (async () => { const br = await chromium.launch(); const c = await br.newContext({ ...devices['Pixel 5'] }); const pg = await c.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message)); const W = ms => pg.waitForTimeout(ms); await c.addInitScript(() => { try { localStorage.setItem('milal-tut-seen', '1'); } catch (e) {} });
   await pg.goto('http://localhost:8765/index.html', { waitUntil: 'domcontentloaded' }); await pg.waitForFunction(() => typeof SD !== 'undefined' && SD && SD.L, null, { timeout: 60000 }); await W(800);
   await pg.evaluate(async () => { await loadBook(32); setRange({ b: 32, c1: 1, c2: 1 }); view.st.wide = false; render(); }); await pg.click('.bnav [data-nav="research"]'); await W(400);
-  const s0 = await pg.evaluate(() => ({ lead: document.querySelector('.qtitle + .lead, h2.qtitle ~ p.lead') && document.querySelector('.sec .lead').textContent }));
+  const s0 = await pg.evaluate(() => ({ lead: document.querySelector('.qscope, h2.qtitle ~ p.lead') && document.querySelector('.sec .lead').textContent }));
   ok('연구 첫 화면 안내: "살펴볼 곳은 현재 요나 1장입니다"', /살펴볼 곳은 현재 요나 1장입니다/.test(s0.lead || ''), s0.lead);
   await pg.evaluate(() => { view.st.rtab = 'find'; render(); }); await pg.click('[data-rstart="query"]'); await W(500);
-  const c0 = await pg.evaluate(() => ({ mode: view.st.mode, tgt: document.querySelectorAll('[data-qctgt]').length, card: document.querySelectorAll('.qcard').length, say: (document.querySelector('.qsay') || {}).textContent, adv: (document.querySelector('.qadv') || {}).textContent, opt0: (document.querySelector('[data-qcs] option') || {}).textContent, anywhere: /안 어디든|아무거나/.test(document.querySelector('#sMain, main, body').textContent) }));
-  ok('검색 첫 화면 = 조건 카드: "무엇을 찾으시나요? 낱말/절", 카드 1, 읽어 보면, 고급 검색 상자, 기본값 "조건 없음"("아무거나·안 어디든" 없음)', c0.mode === 'query' && c0.tgt === 2 && c0.card === 1 && /읽어 보면/.test(c0.say) && /고급 검색/.test(c0.adv) && /Text-Fabric/.test(c0.adv) && c0.opt0 === '조건 없음' && !c0.anywhere, JSON.stringify(c0));
+  const c0 = await pg.evaluate(() => ({ mode: view.st.mode, tgt: document.querySelectorAll('[data-qctgt]').length, card: document.querySelectorAll('.qcard').length, say: (document.querySelector('.qsay') || {}).textContent, adv: (document.querySelector('.qmodes') || {}).textContent, opt0: (document.querySelector('[data-qcs] option') || {}).textContent, anywhere: /안 어디든|아무거나/.test(document.querySelector('#sMain, main, body').textContent) }));
+  ok('검색 첫 화면 = 조건 카드: "무엇을 찾으시나요? 낱말/절", 카드 1, 읽어 보면, 카드·상자·검색식 세 칸, 기본값 "조건 없음"("아무거나·안 어디든" 없음)', c0.mode === 'query' && c0.tgt === 2 && c0.card === 1 && /읽어 보면/.test(c0.say) && /카드/.test(c0.adv) && /상자/.test(c0.adv) && /검색식/.test(c0.adv) && c0.opt0 === '조건 없음' && !c0.anywhere, JSON.stringify(c0));
   await pg.screenshot({ path: OUT + 'qc_start.png', fullPage: true });
   // (1) 낱말: 사전형 '보라' → 식은 word lex=HNH
   const w1 = await pg.evaluate(() => { const S = view.st; S.qc = { tgt: 'word', cl: {}, ws: [{ c: { lex: 'HNH' }, fn: '', op: '' }] }; qcSync(); render(); return { t: qGen(S.qb).trim(), say: document.querySelector('.qsay').textContent }; });
@@ -45,16 +45,16 @@ const { chromium, devices } = require('playwright'); const OUT = (process.argv[2
   ok('맞은 낱말 모아 보기: 낱말 ①(보라)·② 분사별로 사전형과 형태별 개수', ty.rows > 3 && ty.labels.length === 2 && /보라|힌네/.test(ty.labels[0] + ty.first), JSON.stringify(ty).slice(0, 300));
   await pg.screenshot({ path: OUT + 'qc_tally.png', fullPage: true }); await pg.click('[data-qview="list"]'); await W(200);
   // 고급 검색 오가기
-  await pg.click('#qcToAdv'); await W(400); const a1 = await pg.evaluate(() => ({ ui: view.st.qui, badge: (document.querySelector('.qadvhd .qadvb') || {}).textContent, ta: (document.querySelector('#qText') || {}).value }));
-  ok('"고급 검색식으로 열기" → "고급 검색" 표지와 TF 식(카드 조건 그대로)', a1.ui === 'adv' && a1.badge === '고급 검색' && /word lex=HNH/.test(a1.ta || ''), JSON.stringify(a1));
+  await pg.click('.qmodes [data-qm="text"]'); await W(400); const a1 = await pg.evaluate(() => ({ ui: view.st.qui, badge: (document.querySelector('.qadvhd .qadvb') || {}).textContent, ta: (document.querySelector('#qText') || {}).value }));
+  ok('"검색식" 칸 → "고급 검색" 표지와 TF 식(카드 조건 그대로)', a1.ui === 'adv' && a1.badge === '고급 검색' && /word lex=HNH/.test(a1.ta || ''), JSON.stringify(a1));
   await pg.screenshot({ path: OUT + 'qc_adv.png', fullPage: false });
-  await pg.click('#qcBack'); await W(300); ok('"← 쉬운 검색으로" 카드로 돌아옴', await pg.evaluate(() => view.st.qui === 'card' && document.querySelectorAll('.qcard').length === 2));
-  await pg.evaluate(() => { const S = view.st; S.qui = 'adv'; S.qMode = 'text'; S.qt = Q_RECIPES['장면']; render(); }); await pg.click('#qcBack'); await W(300);
+  await pg.click('.qmodes [data-qm="card"]'); await W(300); ok('"카드" 칸으로 돌아옴', await pg.evaluate(() => view.st.qui === 'card' && document.querySelectorAll('.qcard').length === 2));
+  await pg.evaluate(() => { const S = view.st; S.qui = 'adv'; S.qMode = 'text'; S.qt = Q_RECIPES['장면']; render(); }); await pg.click('.qmodes [data-qm="card"]'); await W(300);
   const a2 = await pg.evaluate(() => ({ ui: view.st.qui, sheet: (document.querySelector('#sheetRoot') || {}).textContent })); ok('카드로 못 담는 식은 옮기지 않고 이유를 알림(식은 그대로)', a2.ui === 'adv' && /카드로 옮기지 못합니다/.test(a2.sheet), JSON.stringify(a2).slice(0, 200));
   await pg.evaluate(() => { document.getElementById('sheetRoot').innerHTML = ''; view.st.qui = 'card'; view.st.qc = qcNew('word'); qcSync(); view.st.qres = null; render(); });
   // 욥기 발화 구간
   await pg.click('[data-rjob="32-37"]'); await pg.waitForFunction(() => view.st.R && view.st.R.b === 18, null, { timeout: 30000 }); await W(300);
-  const j = await pg.evaluate(() => ({ R: view.st.R, wide: view.st.wide, lead: document.querySelector('.qtitle + .lead').textContent }));
+  const j = await pg.evaluate(() => ({ R: view.st.R, wide: view.st.wide, lead: document.querySelector('.qscope').textContent }));
   ok('예시 "엘리후 · 욥 32–37장" → 찾는 곳이 욥기 32–37장', j.R.c1 === 32 && j.R.c2 === 37 && !j.wide && /욥기 32–37장/.test(j.lead), JSON.stringify(j));
   // 본문에서 검색 시작 → 돌아오기
   await pg.evaluate(async () => { await loadBook(32); setRange({ b: 32, c1: 1, c2: 1 }); view.st.mode = 'verse'; view.st.rd = 'read'; render(); }); await pg.click('.bnav [data-nav="text"]'); await W(400);

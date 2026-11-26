@@ -5,21 +5,21 @@ const { chromium, devices } = require('playwright'); const OUT = (process.argv[2
   await pg.goto('http://localhost:8765/index.html', { waitUntil: 'domcontentloaded' }); await pg.waitForFunction(() => typeof SD !== 'undefined' && SD && SD.L, null, { timeout: 60000 }); await W(800);
   await pg.evaluate(async () => { await loadBook(32); setRange({ b: 32, c1: 1, c2: 1 }); view.st.wide = false; render(); }); await pg.click('.bnav [data-nav="research"]'); await W(400);
   const t0 = await pg.evaluate(() => ({ tabs: [...document.querySelectorAll('[data-rtab]')].map(b => b.textContent.trim()), sel: (document.querySelector('[data-rtab][aria-selected="true"]') || {}).textContent, tiles: [...document.querySelectorAll('.rgrid .rtile b')].map(b => b.textContent), svg: document.querySelectorAll('.rgrid .rtile svg').length, lead: document.querySelector('.rlead').textContent, nb: !!document.querySelector('.nbstart'), cols: getComputedStyle(document.querySelector('.rgrid')).gridTemplateColumns.split(' ').length }));
-  ok('연구 첫 화면: 탭 3개(흐름 관찰·낱말·문법 찾기·지도에서 보기), 처음은 흐름 관찰', t0.tabs.join('|') === '흐름 관찰|낱말·문법 찾기|지도에서 보기' && t0.sel.trim() === '흐름 관찰', JSON.stringify(t0.tabs));
-  ok('흐름 관찰: 반복·화자·장면·전환·인물·바탕이 되는 생각 6칸(그림 포함), 2칸 배열(휴대전화)', t0.tiles.join('|') === '반복|화자|장면|전환|인물|바탕이 되는 생각' && t0.svg === 6 && t0.cols === 2, JSON.stringify(t0));
-  ok('흐름 관찰 안내: "살펴볼 곳은 현재 요나 1장입니다. 다른 본문을 보려면 여기를…"', /살펴볼 곳은 현재 요나 1장입니다\. 다른 본문을 보려면 여기를 눌러 고르세요/.test(t0.lead), t0.lead);
+  ok('연구 첫 화면: 탭 3개(읽는 도구·낱말·문법 찾기·지도에서 보기), 처음은 읽는 도구', t0.tabs.join('|') === '읽는 도구|낱말·문법 찾기|지도에서 보기' && t0.sel.trim() === '읽는 도구', JSON.stringify(t0.tabs));
+  ok('읽는 도구: 앱이 찾아 주는 것 5칸(반복·화자·장면·전환·인물, 한 줄) + 바탕이 되는 생각', t0.tiles.join('|') === '반복|화자|장면|전환|인물|바탕이 되는 생각' && t0.svg === 6 && t0.cols === 5, JSON.stringify(t0));
+  ok('읽는 도구 안내: "살펴볼 곳은 현재 요나 1장입니다. 다른 본문을 보려면 여기를…"', /살펴볼 곳은 현재 요나 1장입니다\. 다른 본문을 보려면 여기를 눌러 고르세요/.test(t0.lead), t0.lead);
   ok('본문 연구 노트는 숨김(입구 없음)', !t0.nb);
   await pg.screenshot({ path: OUT + 'rt_flow.png', fullPage: true });
   await pg.click('[data-rtab="find"]'); await W(300);
   const t1 = await pg.evaluate(() => ({ tiles: [...document.querySelectorAll('.rgrid .rtile b')].map(b => b.textContent), cols: getComputedStyle(document.querySelector('.rgrid')).gridTemplateColumns.split(' ').length, lead: document.querySelector('.rlead').textContent, kept: localStorage.getItem('milal-rtab') }));
-  ok('낱말·문법 찾기: 田자 4칸(낱말의 다른 용례·문법·문장 모양·두 본문 비교·고급 검색)', t1.tiles.join('|') === '낱말의 다른 용례|문법·문장 모양|두 본문 비교|고급 검색' && t1.cols === 2 && t1.kept === 'find', JSON.stringify(t1));
+  ok('낱말·문법 찾기: 3칸(문법·문장 모양 찾기 — 고급 검색과 합침, 넓게 · 낱말의 다른 용례 · 두 본문 비교)', t1.tiles.join('|') === '문법·문장 모양 찾기|낱말의 다른 용례|두 본문 비교' && t1.cols === 2 && t1.kept === 'find', JSON.stringify(t1));
   ok('안내: "살펴볼 곳은 현재 요나 1장입니다. 자유롭게 연구하고 싶으면 여기를 눌러 시작하세요."', /살펴볼 곳은 현재 요나 1장입니다\. 자유롭게 연구하고 싶으면 여기를 눌러 시작하세요\./.test(t1.lead), t1.lead);
   await pg.screenshot({ path: OUT + 'rt_find.png', fullPage: true });
-  await pg.click('#rFree'); await W(400); const f = await pg.evaluate(() => ({ mode: view.st.mode, wide: view.st.wide, lead: document.querySelector('.qtitle + .lead').textContent, cards: document.querySelectorAll('.qcard').length, lex: JSON.stringify(view.st.qc) }));
+  await pg.click('#rFree'); await W(400); const f = await pg.evaluate(() => ({ mode: view.st.mode, wide: view.st.wide, lead: document.querySelector('.qscope').textContent, cards: document.querySelectorAll('.qcard').length, lex: JSON.stringify(view.st.qc) }));
   ok('"여기" → 범위 없는(구약 전체) 빈 조건 카드에서 시작', f.mode === 'query' && f.wide && /구약 전체/.test(f.lead) && f.cards === 1 && /"c":\{\}/.test(f.lex), JSON.stringify(f));
   await pg.click('#rStart'); await W(300); const f2 = await pg.evaluate(() => document.querySelector('.rlead').textContent); ok('돌아오면 "살펴볼 곳은 구약 전체입니다(범위 없음). 요나 1장만 보려면 여기"', /구약 전체/.test(f2) && /요나 1장만 보려면/.test(f2), f2);
-  await pg.click('#rFreeOff'); await W(200); await pg.click('[data-rstart="adv"]'); await W(300);
-  ok('"고급 검색" 칸 → 고급 검색(TF 식) 화면', await pg.evaluate(() => view.st.qui === 'adv' && !!document.querySelector('.qadvhd .qadvb') && !!document.querySelector('#qText')));
+  await pg.click('#rFreeOff'); await W(200); await pg.click('[data-rstart="query"]'); await W(300); await pg.click('.qmodes [data-qm="text"]'); await W(300);
+  ok('합친 화면의 "검색식" 칸 → 고급 검색(TF 식) — 같은 화면 안에서', await pg.evaluate(() => view.st.qui === 'adv' && !!document.querySelector('.qadvhd .qadvb') && !!document.querySelector('#qText') && document.querySelector('.qmodes [aria-selected="true"]').dataset.qm === 'text'));
   await pg.click('#rStart'); await W(300); await pg.evaluate(() => { view.st.qui = 'card'; });
   // 지도
   await pg.click('[data-rtab="map"]'); await pg.waitForFunction(() => window.__lmap && document.querySelectorAll('.leaflet-interactive').length > 0, null, { timeout: 30000 }); await W(800);
