@@ -582,3 +582,4 @@ h3{font-size:14px;margin:14px 0 4px}
 .seg.smode.rseg{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
 /* 펼쳐 가는 목표가 고정 머리줄에 가리지 않게 */
 .rtrow,.rtside,.rth,#qResults,#sToolRes{scroll-margin-top:170px}
+@media(max-width:520px){.rmini{grid-template-columns:repeat(3,1fr)}.rmini .rtile small{display:block;line-height:1.3}}
