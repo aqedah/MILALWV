@@ -5,7 +5,8 @@
    · 앱은 근거를 모아 줄 뿐, 해석·결론·적용은 사용자가 쓴다(자동 생성 없음). ===== */
 const NB_KEY="milal-studies", NB_ACT="milal-study-active", NB_SIDE="milal-nb-side";
 /* 2026-10-22 목사님: UI·UX 를 마칠 때까지 숨겨 둔다(코드·저장된 노트는 그대로). 다시 켜기: localStorage "milal-nb-on" = "1" 또는 이 값을 true 로 */
-const NB_ON=(()=>{ try{ return localStorage.getItem("milal-nb-on")==="1"; }catch(e){ return false; } })();
+/* 2026-11-27 목사님: 연구 노트를 다시 켬(읽는 도구·검색·기록과 이음). 끄려면 localStorage "milal-nb-on" = "0" */
+const NB_ON=(()=>{ try{ return localStorage.getItem("milal-nb-on")!=="0"; }catch(e){ return true; } })();
 function nbLoad(){ try{ const L=JSON.parse(localStorage.getItem(NB_KEY)||"[]"); return Array.isArray(L)?L.filter(s=>s&&s.id):[]; }catch(e){ return []; } }
 function nbSave(L){ try{ localStorage.setItem(NB_KEY,JSON.stringify(L)); return true; }catch(e){ toast("연구 노트를 저장하지 못했습니다(저장 공간)."); return false; } }
 function nbActiveId(){ try{ return localStorage.getItem(NB_ACT)||""; }catch(e){ return ""; } }
@@ -72,6 +73,22 @@ function nbGo(key){ const [g,i]=key.split("|"), a=(NB_Q[g]||[])[+i]; if(!a) retu
     else { if(r){ studyOpenVerse(r.b,r.c1,r.v1||1); return; } S.mode="verse"; }
     S.rmode=S.mode; render(); scrollTo({top:0}); };
   if(r&&!SD.loaded.has(r.b)) loadBook(r.b).then(go); else go(); }
+/* 2026-11-27: 노트 안 '무엇을 관찰해 볼까요?' → 연구 탭 '읽는 도구'와 같은 장르 판정·도구로(두 가지 장르 구분이 따로 놀지 않게) */
+function nbToolsHTML(r){ if(!window.rtGenres) return nbGuideHTML(r.b,r.c1,9,r.q); const R={b:r.b,c1:r.c1,c2:r.c2}, G=rtGenres(R), rec=rtRec(R), L=RT_ALL.filter(t=>rec.has(t.k));
+  const story=G.gs.includes("이야기");
+  return `<div class="nbguide"><span class="label">무엇을 관찰해 볼까요? <small>· ${esc(r.q)} — 장르 <b>${G.gs.map(esc).join(" · ")}</b></small></span>
+    <div class="rtchips"><b class="rtcg">앱으로</b>${R_FLOWT.filter(x=>x[0]!=="theory").map(x=>`<button class="rtchip" data-nbtl="${x[0].slice(5)}"><span>⌕</span>${esc(x[1])}</button>`).join("")}</div>
+    <div class="rtchips"><b class="rtcg">도구</b>${(story?RT_STORY.filter(t=>rec.has(t.k)).slice(0,0):[]).join("")}${story?`<button class="rtchip" data-nbrt="story:"><span>11</span>이야기를 읽는 도구</button>`:""}${L.filter(t=>!story||!RT_STORY.some(x=>x.k===t.k)).map(t=>`<button class="rtchip" data-nbrt="${RT_STORY.some(x=>x.k===t.k)?"story":"talk"}:${t.k}"><span>${esc(t.s)}</span>${esc(t.n)}</button>`).join("")}</div>
+    <p class="lead" style="margin:4px 0 0;font-size:12px">누르면 이 노트의 본문(${esc(r.q)})으로 연구 탭이 열립니다. 찾은 것은 '노트에 담기'로 여기 모으세요. 답(뜻)은 본문을 읽고 판단합니다.</p></div>`; }
+function nbGoTool(kind,val){ const S=view.st, s=S.nbView?nbGet(S.nbView):null, r=s&&s.ranges&&s.ranges[0];
+  const go=()=>{ if(r){ S.wide=false; setRange({b:r.b,c1:r.c1,c2:r.c2}); }
+    if(kind==="tool"){ S.mode="tool"; S.tool=val; S.sub=""; S.godv=null; S.rmode="tool"; render(); scrollTo({top:0}); return; }
+    const [side,k]=val.split(":"); S.mode="start"; S.rmode="start"; S.rtab="flow"; S.rtSide=side; S.rtOpen=k||null; render();
+    const el=(k&&document.querySelector(`.rtrow[data-rtk="${k}"]`))||document.querySelector(".rtside"); if(el) el.scrollIntoView({block:"start"}); else scrollTo({top:0}); };
+  if(r&&!SD.loaded.has(r.b)) loadBook(r.b).then(go); else go(); }
+/* 기록 탭 맨 위: 연구 노트 입구 */
+function nbNotesHTML(){ if(!NB_ON) return ""; const L=nbLoad(), act=nbActiveId();
+  return `<section class="sec nbrec"><span class="label">본문 연구 노트 ${L.length?L.length:""} <small>— 한 본문을 한 질문으로: 관찰·해석·중간 결론·남은 질문·적용</small></span>${L.length?`<div class="snlist">${L.slice(0,5).map(x=>`<div class="snitem"><button class="snjump" data-nbopen="${x.id}"><b>${esc(x.title)}${x.id===act?" · 지금 연구 중":""}</b><small>${esc(nbRangeText(x))} · 근거 ${nbCount(x)} · ${new Date(x.updated).toLocaleDateString("ko-KR")}</small>${x.q?`<span class="snm">${esc(x.q)}</span>`:""}</button></div>`).join("")}</div>`:""}<div class="row"><button class="btn small${L.length?" ghost":""}" data-nbopen="">${L.length?`내 연구 모두 보기 · 새 연구`:"새 연구 시작"}</button></div></section>`; }
 /* ===== 화면 ===== */
 function nbItemHTML(it,part){ const txt=part==="int"?it.int:it.obs; return `<div class="nbit"><div class="nbith"><button class="qlink" data-nbgo="${it.b}-${it.c}-${it.v}">${esc(it.ref)}</button><small>${esc(it.kind)}${it.extra?" · "+esc(it.extra):""}${it.heb?` · <span class="heb">${esc(it.heb)}</span> ${esc(it.gl)}`:""}</small>${it.id?`<button class="btn small ghost" data-anedit="${it.id}">고치기</button>`:""}</div><p>${esc(txt).replace(/\n/g,"<br>")}</p></div>`; }
 function nbField(k,label,hint,val,rows){ return `<label class="anlab nbl">${label} <small>${hint}</small></label><textarea class="nbta" data-nbf="${k}" rows="${rows||3}">${esc(val||"")}</textarea>`; }
@@ -90,8 +107,8 @@ function nbPage(){ const S=view.st; const s=S.nbView?nbGet(S.nbView):null; if(s&
     <div class="nbon ${on?"on":""}">${on?`<b>지금 연구 중</b> — 메모를 쓰면 이 노트에 모입니다 <button class="btn small ghost" id="nbOff">연구 끄기</button>`:`<span>꺼져 있음 — 메모가 자동으로 모이지 않습니다</span> <button class="btn small" id="nbOn">이 연구 켜기</button>`}</div>
     <span class="label">본문</span><div class="achips">${s.ranges.map((r,i)=>`<button class="achip" data-nbr="${i}">${esc(r.q)} ›</button>`).join("")}<button class="achip off" id="nbREdit">범위 고치기</button></div>
     ${nbField("q","연구 질문","이 본문에 묻는 것",s.q,2)}
-    ${nbGuideHTML(r0.b,r0.c1,9,r0.q)}
-    <span class="label" style="margin-top:14px">관찰한 것 ${obs.length} <small>— 본문·문법·비교에서 확인한 사실</small></span>${obs.length?obs.map(x=>nbItemHTML(x,"obs")).join(""):`<p class="lead">아직 없습니다. 연구를 켜 둔 채 본문에서 글자를 골라 '노트에 추가', 절·검색 결과의 '메모', 비교의 '내 판단'을 쓰면 여기 모입니다.</p>`}
+    ${nbToolsHTML(r0)}
+    <span class="label" style="margin-top:14px">관찰한 것 ${obs.length} <small>— 본문·문법·비교에서 확인한 사실</small></span>${obs.length?obs.map(x=>nbItemHTML(x,"obs")).join(""):`<p class="lead">아직 없습니다. 연구를 켜 둔 채 본문에서 글자를 골라 '노트에 추가', 검색 결과·[ ] 틀의 '노트에 담기', 비교의 '내 판단'을 쓰면 여기 모입니다.</p>`}
     <span class="label" style="margin-top:14px">내 해석 ${ints.length} <small>— 관찰에서 이끌어 낸 뜻</small></span>${ints.length?ints.map(x=>nbItemHTML(x,"int")).join(""):`<p class="lead">메모의 '해석' 칸에 쓴 것이 여기 모입니다.</p>`}
     ${O.A.length+O.W.length?`<details class="mdet"><summary>이 본문 범위에 있는 다른 메모 ${O.A.length+O.W.length}개 — 노트에 담기</summary><div class="snlist">${O.A.map(a=>`<div class="snitem"><span class="snjump"><b>${esc(a.kind==="range"?rangeLabel(a):PLAN.abbr[a.anchor.book-1]+" "+a.anchor.ch+":"+a.anchor.vs)}</b><span class="snm">${esc((a.observation||a.interpretation||"").slice(0,120))}</span></span><button class="btn small ghost" data-nbadd="${a.id}">담기</button></div>`).join("")}${O.W.map(n=>`<div class="snitem"><span class="snjump"><b>${esc(PLAN.abbr[n.b-1])} ${n.c}:${n.v} · <span class="heb">${esc(n.heb)}</span> ${esc(n.gl)}</b><span class="snm">${esc(n.m||"")}</span></span><button class="btn small ghost" data-nbaddw="${n.t}">담기</button></div>`).join("")}</div></details>`:""}
     ${nbField("concl","중간 결론","관찰과 해석에서 지금까지 이른 결론 — 고쳐 가며 씁니다",s.concl,4)}
@@ -121,6 +138,7 @@ function nbBindFields(root,id){ root.querySelectorAll("[data-nbf]").forEach(t=>t
 function nbOpen(id){ const S=view.st; S.nbView=id||null; S.mode="study"; S.rmode="study"; view.tab="study"; document.getElementById("sheetRoot").innerHTML=""; render(); scrollTo({top:0}); }
 function nbOpenSheet(){ const s=nbActive(); if(!s) return; sheet("연구 노트",nbCompactHTML(s,false)); const root=document.getElementById("sheetRoot"); nbBindFields(root,s.id); nbBindCommon(root); }
 function nbBindCommon(root){ root.querySelectorAll("[data-nbopen]").forEach(b=>b.onclick=()=>nbOpen(b.dataset.nbopen));
+  root.querySelectorAll("[data-nbtl]").forEach(b=>b.onclick=()=>nbGoTool("tool",b.dataset.nbtl)); root.querySelectorAll("[data-nbrt]").forEach(b=>b.onclick=()=>nbGoTool("rt",b.dataset.nbrt));
   root.querySelectorAll("[data-nbgo]").forEach(b=>b.onclick=()=>{ const [bb,c,v]=b.dataset.nbgo.split("-").map(Number); const sr=document.getElementById("sheetRoot"); if(sr&&sr.contains(b)) sr.innerHTML=""; view.st.rd="read"; studyOpenVerse(bb,c,v); });
   root.querySelectorAll("[data-nbq]").forEach(b=>b.onclick=()=>nbGo(b.dataset.nbq)); }
 /* 띠: 본문·연구 화면 위 */

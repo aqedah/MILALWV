@@ -239,7 +239,12 @@ function bindQuery(m){ const S=view.st; const rr=()=>{ const y=scrollY; render()
   m.querySelectorAll("[data-qrerun]").forEach(b=>b.onclick=()=>{ const t=document.getElementById("qText"); if(t) S.qt=t.value; qExec(); S.qEdit=false; render(); document.getElementById("qResults")?.scrollIntoView({block:"start"}); });
   m.querySelectorAll("[data-qstep]").forEach(b=>b.onclick=()=>{ const steps=Q_STEPS[S.qkey]; const i=+b.dataset.qstep, st=steps[i]; S.qstep=i; if(st.text){ S.qt=st.text; const P=qParse(st.text); if(!P.err) S.qb=qFromParse(P.root,P); qExec(); render(); document.querySelector(".qsteps")?.scrollIntoView({block:"start"}); } else { rr(); document.querySelector(".shits")?.scrollIntoView({block:"start"}); } });
   m.querySelectorAll("[data-qwhy]").forEach(b=>b.onclick=()=>{ const vi=+b.dataset.qwhy, box=document.getElementById("qwhy-"+vi); if(!box) return; if(box.hidden){ box.innerHTML=qWhyHTML(S.qres,vi); box.hidden=false; b.textContent="닫기"; } else { box.hidden=true; b.textContent="맞은 자리"; } });
-  m.querySelectorAll("[data-qmemo]").forEach(b=>b.onclick=()=>{ if(window.openAnnotEditor) openAnnotEditor("verse",+b.dataset.qmemo); });
+  /* 2026-11-27: 결과 하나를 메모할 때 어떤 검색으로 찾았는지(조건·맞은 낱말·범위)를 관찰 칸에 미리 채운다 — 근거를 다시 따라갈 수 있게 */
+  m.querySelectorAll("[data-qmemo]").forEach(b=>b.onclick=()=>{ if(!window.openAnnotEditor) return; const vi=+b.dataset.qmemo, R=S.qres, set=R&&R.hits&&R.hits.get(vi);
+    const say=(S.qui==="card"&&S.qc?qcSay(S.qc):qSayAll(S.qb||qNew("clause"))).replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim();
+    const words=set?[...set].map(wi=>SD.L[SD.wl[wi]][0]+(sHan(vi)[wi-SD.V[vi][5]]?"("+sHan(vi)[wi-SD.V[vi][5]]+")":"")).join(", "):"";
+    const obs=`[검색으로 찾음${S.rtFrom?" · "+S.rtFrom:""}] ${say}${words?` · 맞은 낱말: ${words}`:""}${R&&R.range?` · 범위 ${R.range}`:""}\n`;
+    const anchor=anchorVerse(vi); openAnnotEditor("verse",vi,{_new:true,anchor,key:anKey("verse",anchor),tags:["검색 근거"].concat(window.nbActiveTag&&nbActiveTag()?[nbActiveTag()]:[]),observation:obs}); });
   const qn=m.querySelector("#qNote"); if(qn) qn.onclick=qNoteForSearch; const qs2=m.querySelector("#qSave2"); if(qs2) qs2.onclick=()=>qSaveCurrent();
   m.querySelectorAll("[data-smore]").forEach(b=>b.onclick=()=>{ S.more=(S.more||1)+1; rr(); });
   const qs=m.querySelector("#qSave"); if(qs) qs.onclick=()=>{ if(S.qMode==="text"){ const ta=document.getElementById("qText"); if(ta) S.qt=ta.value; } qSaveCurrent(); };

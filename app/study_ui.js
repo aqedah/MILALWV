@@ -231,7 +231,23 @@ function openAddr(){ const S=view.st, T=todayOT(), RC=recentRanges();
   root.querySelectorAll("[data-ab]").forEach(btn=>btn.onclick=()=>{ const b=+btn.dataset.ab; root.querySelectorAll("[data-ab]").forEach(x=>x.classList.toggle("on",x===btn)); const box=root.querySelector("#aCh"), u=b===19?"편":"장";
     box.innerHTML=`<div class="pkgrp">${esc(PLAN.full[b-1])} · ${u}을 누르면 바로 갑니다</div><div class="pkchs">${[...SD.book[b].chs].sort((x,y)=>x-y).map(c=>`<button data-ac="${c}">${c}</button>`).join("")}</div>`;
     box.querySelectorAll("[data-ac]").forEach(cb=>cb.onclick=()=>go({b,c1:+cb.dataset.ac,c2:+cb.dataset.ac})); box.scrollIntoView({block:"start",inline:"nearest",behavior:"smooth"}); }); }
-function openStudyInfo(){ sheet("장 구조 보는 법",`<div class="theory"><p>한 줄은 ETCBC가 나눈 '절 원자'(동사 하나를 중심으로 한 가장 작은 문장 단위)입니다. 오른쪽의 선은 ETCBC가 매긴 문장의 층으로, 줄이 어느 문장에 기대어 있는지 보여 줍니다(┤ 아래에 같은 층이 더 있음, ┘ 그 층의 마지막).</p>
+/* 2026-11-27 목사님: ⓘ는 지금 보고 있는 탭의 도움말을 연다(구조 탭이면 장 구조 보는 법) */
+function openStudyInfo(){ const tab=typeof navOf==="function"?navOf():"struct";
+  const H={
+   text:["본문 보는 법",`<div class="theory"><p><b>읽을 곳 고르기</b> — 위의 책·장 이름을 누르면 책과 장(절까지)을 고를 수 있습니다. ‹ › 는 앞뒤 장입니다.</p>
+    <p><b>낱말 뜻·문법</b> — 절 오른쪽 아래의 <b>원어</b> 단추를 누르면 그 절의 낱말이 하나씩 펼쳐지고, 낱말을 누르면 뜻·꼴·문장 속 역할이 나옵니다.</p>
+    <p><b>표시와 메모</b> — 히브리어나 번역 글자를 길게 눌러 끌어 고르면 아래에 도구 줄이 나옵니다. 형광펜(네 가지 색)·밑줄·괄호·복사·메모를 고르세요. 장 전체에 쓰는 메모는 <b>구간 메모</b>입니다. 표시가 거슬리면 <b>표시 숨기기</b>.</p>
+    <p><b>글자 크기</b> — 가− / 가+. 번역본·히브리어 모음 숨기기·밝기는 오른쪽 위 ☰ 메뉴에 있습니다.</p></div>`],
+   research:["연구 탭 쓰는 법",`<div class="theory"><p>연구 탭은 위에서 고른 범위(지금 보는 책·장)를 원문으로 살핍니다. 위의 세 갈래에서 고르세요.</p>
+    <p><b>읽는 도구</b> — 이 본문의 장르와 손에 드는 도구, 앱이 찾아 주는 것(반복·화자·장면·전환·인물), 이야기·대화를 읽는 22가지 도구. 도구를 누르면 설명·표시·보기가 펼쳐지고, '앱으로 찾기'가 있는 도구는 원문에서 그 모양을 찾아 줍니다.</p>
+    <p><b>낱말·문법 찾기</b> — 문법·문장 모양 찾기(카드로 쉽게, 상자·검색식으로 깊이), 낱말의 다른 용례, 두 본문 비교.</p>
+    <p><b>지도에서 보기</b> — 이 범위에 나오는 땅이름을 지도에 보여 줍니다.</p>
+    <p>앱이 찾은 것은 낱말 모양으로 찾은 <b>후보</b>입니다. 그것이 무엇을 뜻하는지는 본문을 읽고 판단하세요. 결과의 절을 누르면 본문으로 가고, '← 돌아가기'로 같은 자리에 돌아옵니다.</p></div>`],
+   notes:["기록 탭 쓰는 법",`<div class="theory"><p>본문에서 남긴 형광펜·밑줄·메모와 검색 메모가 여기에 모입니다. 위의 찾기·거르기로 고르고, 기록을 누르면 그 본문으로 갑니다.</p>
+    <p><b>내보내기</b> — 글(Markdown)·표(CSV)·인쇄(PDF)로 꺼낼 수 있습니다. 기기를 바꿀 때는 <b>백업</b> 파일로 옮기세요.</p>
+    <p>기록은 이 기기에 저장됩니다. 로그인하면 원어 메모를 기기끼리 맞추고 나눌 수 있습니다.</p></div>`]};
+  if(H[tab]){ sheet(H[tab][0],H[tab][1]); return; }
+  sheet("장 구조 보는 법",`<div class="theory"><p>한 줄은 ETCBC가 나눈 '절 원자'(동사 하나를 중심으로 한 가장 작은 문장 단위)입니다. 오른쪽의 선은 ETCBC가 매긴 문장의 층으로, 줄이 어느 문장에 기대어 있는지 보여 줍니다(┤ 아래에 같은 층이 더 있음, ┘ 그 층의 마지막).</p>
   <div class="stlegend"><span class="k-main">이야기 줄기</span><span class="k-bg">배경·멈춤</span><span class="k-msyn">이야기 표지</span><span class="k-q">인물의 말</span></div>
   <p><b>이야기 줄기</b>(봐이크톨)는 사건을 앞으로 밀고 가고, <b>배경·멈춤</b>(명사문, 다른 말이 앞선 완료형, 분사)은 흐름을 멈추고 설명·이전 일·대조를 알립니다.</p>
   <p><b>이야기 표지</b>: 봐예히·웨하야가 때(때 구, 베/케+부정사, 키)나 곳과 함께 새 장면을 여는 자리, 그리고 홀로 선 '보라'·'이제'입니다. 봐예히에 주어나 보어가 붙어 실제로 무엇이 생긴 경우는 이야기 줄기로 둡니다.</p>
@@ -265,8 +281,8 @@ function lexRow(li,extra,attr){ const x=SD.L[li]; return `<button class="slex" $
 /* 일곱 도구 연결 */
 const ST_TOOLS=[["반복","되풀이되는 말","이 범위에서 유난히 자주 나오는 낱말"],["화자","서술과 인물의 말","서술과 인물의 말의 비율, 서술 속의 '보라'"],["장면","장면이 바뀌는 단서","'그리고 ~ 일이 있었다(봐예히)', 때를 앞세운 문장"],["전환","서술 흐름이 바뀌는 단서","봐이크톨 줄을 끊는 명사문·완료형·분사문"],["인물","주어로 나온 이름","주어 자리에 직접 나온 이름, 하나님이 주어인 동사"]];
 function toolResult(){ const S=view.st, sp=stSpans(), t=S.tool;
-  if(t==="반복"){ const C=new Map(), CN=new Map(); let tot=0;
-    forWords(sp,i=>{ tot++; const li=SD.wl[i]; C.set(li,(C.get(li)||0)+1); if(SD.domW[i]===SD.dN) CN.set(li,(CN.get(li)||0)+1); });
+  if(t==="반복"){ const C=new Map(), CN=new Map(), F=new Map(); let tot=0;
+    forWords(sp,i=>{ tot++; const li=SD.wl[i]; C.set(li,(C.get(li)||0)+1); if(!F.has(li)) F.set(li,i); if(SD.domW[i]===SD.dN) CN.set(li,(CN.get(li)||0)+1); });
     const NT=SD.wl.length, skip=new Set(["W","H","L","B","K","M",">T","MN","<L",">L",">CR","KJ","KL/","L>","HJH[",">MR[","ZH","HW>","JHWH/",">LHJM/"]);
     /* 두 가지 정렬: '많이 나온 순'(단순 횟수) / '두드러진 순'(구약 평균 대비 몰림 점수 c·log(c/기대)). 후보 집합과 점수 계산은 같다 */
     const U2=ux2(), srt=U2?"count":(S.repSort||"count");   /* 새 화면(2026-10-22 목사님): '많이 나온 순'만 — 본문에 집중. 대신 이 범위 낱말 가운데 몇 %인지 */
@@ -274,6 +290,16 @@ function toolResult(){ const S=view.st, sp=stSpans(), t=S.tool;
     const R=R0.sort(srt==="count"?((a,b)=>b[1]-a[1]||b[2]-a[2]):((a,b)=>b[2]-a[2])).slice(0,15);
     const seg=`<div class="seg sseg mseg" style="margin:4px 0 8px">${[["count","많이 나온 순"],["salient","이 범위에서 두드러진 순"]].map(([k,n])=>`<button aria-checked="${srt===k}" data-repsort="${k}">${n}</button>`).join("")}</div>`;
     const pct=c=>{ const p=c/tot*100; return (p>=10?Math.round(p):p.toFixed(1))+"%"; };
+    /* 2026-11-27 목사님: 반복 도구 선택권 — 최소 횟수(2·3번), 뺀 낱말도 넣기, 본문에 나온 차례대로. (욥 1:9·2:3의 '까닭 없이'처럼 두 번 나온 말도 볼 수 있게) */
+    if(U2){ const mn=S.repMin||3, all=!!S.repAll, ord=S.repOrd||"count", CONT=["subs","verb","adjv","nmpr","advb","prde","prps"];
+      const skipC=[...skip].flatMap(k=>SD.lexByKey[k]||[]).filter(li=>["subs","verb","adjv","nmpr","advb","prde","prps"].includes(SD.L[li][2]));
+      let L2=[...C.entries()].filter(([li,c])=>c>=mn&&(all?!skip.has(SD.L[li][1])||skipC.includes(li):!skip.has(SD.L[li][1]))&&(all?CONT:["subs","verb","adjv","nmpr","advb"]).includes(SD.L[li][2]));
+      L2.sort(ord==="text"?((a,b)=>F.get(a[0])-F.get(b[0])):((a,b)=>b[1]-a[1]||F.get(a[0])-F.get(b[0])));
+      const lim=15*(S.more||1), shown=L2.slice(0,lim), mx2=Math.max(1,...L2.map(x=>x[1]));
+      const opt=`<div class="repopt"><div class="seg sseg mseg">${[[3,"3번 이상"],[2,"2번 이상"]].map(([k,n])=>`<button aria-checked="${mn===k}" data-repmin="${k}">${n}</button>`).join("")}</div><div class="seg sseg mseg">${[["count","나온 횟수대로"],["text","본문에 나온 차례대로"]].map(([k,n])=>`<button aria-checked="${ord===k}" data-repord="${k}">${n}</button>`).join("")}</div>
+        <label class="repall"><input type="checkbox" id="repAll"${all?" checked":""}> 흔해서 뺀 낱말도 넣기 <small>(${[...new Set(skipC.map(li=>lexGloss(li).split(/[,(]/)[0].trim()))].map(esc).join(" · ")})</small></label></div>`;
+      if(!L2.length) return opt+`<p class="lead">이 범위에는 ${mn}번 이상 나오는 낱말이 없습니다. ${mn>2?"'2번 이상'을 고르거나 ":""}범위를 넓혀 보세요.</p>`;
+      return opt+`<p class="lead">이 범위의 낱말 <b>${tot.toLocaleString()}</b>개 가운데 <b>${mn}번 이상</b> 나온 낱말 <b>${L2.length}</b>개를 <b>${ord==="text"?"본문에 처음 나온 차례":"나온 횟수"}</b>대로 늘어놓았습니다(전치사·접속사 같은 기능어는 뺌${all?"":", 흔한 낱말도 뺌"}). %는 범위 전체 낱말 가운데 그 낱말이 차지하는 비율입니다. 누르면 나오는 곳을 봅니다. 목록에 없다고 중요하지 않은 것도, 많이 나온다고 열쇠말인 것도 아닙니다 — 본문에서 판단하세요.</p>`+shown.map(([li,c])=>{ const n=CN.get(li)||0; return lexRow(li,`<span class="scount"><b>${c}번 <em class="spct">${pct(c)}</em></b><small>${ord==="text"?`처음 ${esc(sRef(SD.vOf[F.get(li)]))} · `:""}서술 ${n} · 그 밖 ${c-n}</small><span class="bar"><i style="width:${c/mx2*100}%"></i></span></span>`); }).join("")+(L2.length>lim?`<button class="morebtn" data-repmore="1">${L2.length-lim}개 더 보기 ▾</button>`:""); }
     if(U2){ if(!R.length) return `<p class="lead">범위가 짧아 세 번 이상 나오는 낱말이 없습니다. 범위를 넓혀 보세요.</p>`; const mx2=Math.max(...R.map(x=>x[1]));
       return `<p class="lead">이 범위의 낱말 <b>${tot.toLocaleString()}</b>개 가운데 <b>세 번 이상</b> 나온 낱말을 <b>나온 횟수</b>대로 늘어놓았습니다(흔한 기능어는 뺌). %는 범위 전체 낱말 가운데 그 낱말이 차지하는 비율입니다. 누르면 나오는 곳을 봅니다.</p>`+R.map(([li,c])=>{ const n=CN.get(li)||0; return lexRow(li,`<span class="scount"><b>${c}번 <em class="spct">${pct(c)}</em></b><small>서술 ${n} · 그 밖 ${c-n}</small><span class="bar"><i style="width:${c/mx2*100}%"></i></span></span>`); }).join(""); }
     if(!R.length) return seg+`<p class="lead">범위가 짧아 세 번 이상 나오는 낱말이 없습니다. 범위를 넓혀 보세요.</p>`;
@@ -419,6 +445,10 @@ function bindStudy(m){
   m.querySelectorAll("[data-swide]").forEach(b=>b.onclick=()=>{ S.wide=!!b.dataset.swide; rr(); });
   m.querySelectorAll("[data-smode]").forEach(b=>b.onclick=()=>{ S.mode=b.dataset.smode; if(S.mode==="tool"&&S.range==="all") S.range="book"; rr(); });
   m.querySelectorAll("[data-srange]").forEach(b=>b.onclick=()=>{ S.range=b.dataset.srange; rr(); });
+  m.querySelectorAll("[data-repmin]").forEach(b=>b.onclick=()=>{ S.repMin=+b.dataset.repmin; S.more=1; const y=scrollY; render(); scrollTo({top:y}); });
+  m.querySelectorAll("[data-repord]").forEach(b=>b.onclick=()=>{ S.repOrd=b.dataset.repord; S.more=1; const y=scrollY; render(); scrollTo({top:y}); });
+  m.querySelectorAll("[data-repmore]").forEach(b=>b.onclick=()=>{ S.more=(S.more||1)+1; const y=scrollY; render(); scrollTo({top:y}); });
+  const ra=m.querySelector("#repAll"); if(ra) ra.onchange=()=>{ S.repAll=ra.checked; S.more=1; const y=scrollY; render(); scrollTo({top:y}); };
   m.querySelectorAll("[data-repsort]").forEach(b=>b.onclick=()=>{ S.repSort=b.dataset.repsort; try{ localStorage.setItem("milal-study-repsort",S.repSort); }catch(e){} const y=scrollY; render(); scrollTo({top:y}); });
   if(!S.repSort){ try{ S.repSort=localStorage.getItem("milal-study-repsort")||"count"; }catch(e){ S.repSort="count"; } }
   const rb=document.getElementById("sRb"); if(rb) rb.onchange=()=>{ S.rb=+rb.value; S.rbSet=1; S.rc1=1; S.rc2=0; if(S.range==="day") S.range="book"; rr(); };
@@ -688,6 +718,7 @@ function notesPage(){ const S=view.st, L=studyNotes(); const show=view.snAll?L:L
   if(S.nseg==="annots") S.nseg="mine";
   let h=`<div class="seg smode rseg" role="tablist">${[["mine","내 기록"],["shared","나눔"]].map(([k,n])=>`<button role="tab" aria-checked="${S.nseg===k}" data-nseg="${k}">${n}</button>`).join("")}</div>`;
   if(S.nseg==="shared") return h+sharedPage();
+  if(window.nbNotesHTML) h+=nbNotesHTML();
   if(window.recordsPage) return h+recordsPage();
   h+=`<section class="sec"><span class="label">원어 메모 · ${L.length}</span>`;
   h+=L.length?`<div class="snlist">${show.map(n=>`<div class="snitem"><button class="snjump" data-snj="${n.b}-${n.c}-${n.v}"><span class="heb">${esc(n.heb)}</span><b>${esc(n.gl)}</b><small>${esc(PLAN.abbr[n.b-1])} ${n.c}:${n.v===0?"표제":n.v}${n.st?` · H${n.st}`:""}</small>${n.m?`<span class="snm">${esc(n.m)}</span>`:""}</button>${window.MILAL_SHARE?`<button class="snshare" data-snsh="${n.t}" aria-label="나누기" title="나눔에 올리기">↗</button>`:""}<button class="sndel" data-snd="${n.t}" aria-label="지우기">✕</button></div>`).join("")}</div>${L.length>30?`<button class="morebtn" id="snAll">${view.snAll?"접기 ▴":`${L.length-30}개 더 보기 ▾`}</button>`:""}`

@@ -583,3 +583,8 @@ h3{font-size:14px;margin:14px 0 4px}
 /* 펼쳐 가는 목표가 고정 머리줄에 가리지 않게 */
 .rtrow,.rtside,.rth,#qResults,#sToolRes{scroll-margin-top:170px}
 @media(max-width:520px){.rmini{grid-template-columns:repeat(3,1fr)}.rmini .rtile small{display:block;line-height:1.3}}
+.repopt{display:grid;gap:6px;margin:4px 0 8px}.repall{font-size:13.5px;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}.repall small{color:var(--muted);font-size:12px}
+.nbnew input[type=text]{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:15px;background:var(--card);color:var(--ink);margin:0 0 4px}
+.nbnew textarea{width:100%;box-sizing:border-box}
+.rtfm{padding:2px 8px;font-size:12px;margin-left:4px}
+.nbrec .row{margin-top:6px}

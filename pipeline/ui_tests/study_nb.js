@@ -57,8 +57,8 @@ const { chromium, devices } = require('playwright'); const OUT = (process.argv[2
   const rn = await pg.evaluate(() => ({ old: anList().filter(a => (a.tags || []).includes('연구: 요나의 두 부르심')).length, nw: anList().filter(a => (a.tags || []).includes('연구: 요나: 두 번의 부르심')).length }));
   ok('제목을 바꾸면 메모의 연구 표시도 함께 바뀜(기록 형식 그대로)', rn.old === 0 && rn.nw === 2, JSON.stringify(rn));
   // 질문 단추 → 도구
-  const gq = await pg.evaluate(async () => { document.querySelector('.nbpage [data-nbq]').click(); await new Promise(r => setTimeout(r, 300)); return { mode: view.st.mode, tool: view.st.tool, R: view.st.R }; });
-  ok('노트의 질문 단추 → 그 본문 범위(욘 1–3장)로 도구가 열림', gq.mode === 'tool' && gq.tool === '반복' && gq.R.b === 32 && gq.R.c1 === 1 && gq.R.c2 === 3, JSON.stringify(gq));
+  const gq = await pg.evaluate(async () => { document.querySelector('.nbpage [data-nbtl="반복"]').click(); await new Promise(r => setTimeout(r, 300)); return { mode: view.st.mode, tool: view.st.tool, R: view.st.R }; });
+  ok('노트의 "앱으로 · 반복" 칩 → 그 본문 범위(욘 1–3장)로 도구가 열림', gq.mode === 'tool' && gq.tool === '반복' && gq.R.b === 32 && gq.R.c1 === 1 && gq.R.c2 === 3, JSON.stringify(gq));
   const pq = await pg.evaluate(async () => { await ensureAll(); const out = {}; for (const g of ['시', '지혜', '예언', '율법']) NB_Q[g].forEach(([q, a], i) => { if (a.qc) { const t = qGen(qcBlock(a.qc)); const P = qParse(t); out[g + i] = P.err ? 'ERR ' + P.err : qRun(P, null, 20000).out.length; } }); return out; });
   ok('장르별 질문의 조건 카드가 모두 실제로 찾아짐(구약 전체 0건 없음)', Object.values(pq).every(v => typeof v === 'number' && v > 0), JSON.stringify(pq));
   const gen = await pg.evaluate(() => [[1, 1], [1, 49], [2, 20], [3, 1], [18, 1], [18, 10], [19, 23], [20, 1], [23, 1], [23, 37], [32, 2], [32, 3], [27, 7]].map(([b, c]) => nbGenre(b, c)).join(','));

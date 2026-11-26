@@ -8,7 +8,7 @@ const { chromium, devices } = require('playwright'); const OUT = (process.argv[2
   ok('연구 첫 화면: 탭 3개(읽는 도구·낱말·문법 찾기·지도에서 보기), 처음은 읽는 도구', t0.tabs.join('|') === '읽는 도구|낱말·문법 찾기|지도에서 보기' && t0.sel.trim() === '읽는 도구', JSON.stringify(t0.tabs));
   ok('읽는 도구: 앱이 찾아 주는 것 5칸(반복·화자·장면·전환·인물, 휴대전화 3칸 배열·짧은 풀이) + 바탕이 되는 생각', t0.tiles.join('|') === '반복|화자|장면|전환|인물|바탕이 되는 생각' && t0.svg === 6 && t0.cols === 3, JSON.stringify(t0));
   ok('읽는 도구 안내: "살펴볼 곳은 현재 요나 1장입니다. 다른 본문을 보려면 여기를…"', /살펴볼 곳은 현재 요나 1장입니다\. 다른 본문을 보려면 여기를 눌러 고르세요/.test(t0.lead), t0.lead);
-  ok('본문 연구 노트는 숨김(입구 없음)', !t0.nb);
+  ok('본문 연구 노트 입구가 다시 보임(2026-11-27 다시 켬)', t0.nb === true, String(t0.nb));
   await pg.screenshot({ path: OUT + 'rt_flow.png', fullPage: true });
   await pg.click('[data-rtab="find"]'); await W(300);
   const t1 = await pg.evaluate(() => ({ tiles: [...document.querySelectorAll('.rgrid .rtile b')].map(b => b.textContent), cols: getComputedStyle(document.querySelector('.rgrid')).gridTemplateColumns.split(' ').length, lead: document.querySelector('.rlead').textContent, kept: localStorage.getItem('milal-rtab') }));

@@ -39,12 +39,12 @@ function openInstallSheet(){
 
 /* --- 튜토리얼 --- */
 function openTutorial(){
+  /* 2026-11-27: 처음 온 사람에게 필요한 것만 — 어디서 고르고, 뜻은 어떻게 보나. 탭마다 자세한 것은 ⓘ */
   sheet("처음 쓰는 법",`<ol class="tut">
-    <li><b>본문</b> — 번역과 히브리어 원문을 같이 읽습니다. 절을 누르면 낱말 띠가 펼쳐지고, 낱말을 누르면 뜻·문법·사전 풀이가 나옵니다. 위의 <b>창 1장 ▾</b>를 누르면 다른 책·장으로 갑니다.</li>
-    <li><b>구조</b> — 같은 장을 문장 단위(절 원자)로 늘어놓고, 어느 문장이 어느 문장에 기대어 있는지 선으로 보여 줍니다. 색은 이야기 줄기·배경·표지·인물의 말입니다. ⇕로 인물의 말을 모두 접으면 이야기 뼈대만 남습니다.</li>
-    <li><b>연구</b> — 도구(반복·화자·장면·전환·인물)로 이 범위를 살피고, 낱말 검색과 검색식(Text-Fabric식)을 씁니다. 만든 검색식은 '보관'해 두고 다시 돌릴 수 있습니다. 결과를 누르면 그 절로 갑니다. 이론은 내러티브 비평 입문입니다.</li>
-    <li><b>기록</b> — 본문에서 절·절 원자·구간에 남긴 <b>관찰</b>(본 것)과 <b>해석</b>(내 결론) 메모, 형광펜·밑줄·괄호 표시, 낱말 메모를 한 곳에서 봅니다. Markdown·CSV로 내보내고, <b>JSON 백업</b>으로 통째로 보관·복원합니다. 지금은 이 기기에만 저장됩니다.</li>
-    <li>오른쪽 위 <b>☰</b> — 로그인, 번역본, 밝기, 홈 화면에 추가가 있습니다.</li></ol>
+    <li><b>읽을 곳 고르기</b> — 위의 책·장 이름(예: <b>창 1장 ▾</b>)을 누르면 다른 책·장으로 갑니다.</li>
+    <li><b>낱말 뜻·문법</b> — 절 옆의 <b>원어</b> 단추를 누르면 낱말이 펼쳐지고, 낱말을 누르면 뜻·꼴·사전 풀이가 나옵니다.</li>
+    <li><b>아래 탭</b> — 본문(읽기·표시·메모) · 구조(문장 짜임) · 연구(읽는 도구·찾기·지도) · 기록(모아 보기·내보내기).</li>
+    <li><b>ⓘ</b> — 지금 보고 있는 탭의 쓰는 법이 열립니다. 번역본·모음 숨기기·밝기는 오른쪽 위 <b>☰</b>.</li></ol>
     <p class="lead">자동으로 찾아 주는 것은 '관찰 후보'입니다. 판정은 읽는 이가 합니다.</p>`);
   try{ localStorage.setItem("milal-tut-seen","1"); }catch(e){} }
 function tutorialMaybe(){ try{ if(localStorage.getItem("milal-tut-seen")) return; }catch(e){ return; } setTimeout(()=>{ if(!document.querySelector(".sheet-bg")&&!document.getElementById("sIntro")) openTutorial(); },1800); }
@@ -79,10 +79,11 @@ function hostMenuHTML(){ const A=window.MILAL_AUTH, u=A.user;
 function openMenu(){ const A=window.MILAL_AUTH, u=A.user, th=themeGet(), tr=trId(); if(window.loadFirebase&&!window.__fb) loadFirebase().then(()=>{ if(document.querySelector(".drawer")) openMenu(); });
   const acct=!window.FIREBASE_CONFIG?"":u?`<div class="mrow"><span class="micon">${u.photoURL?`<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-replace">`:"👤"}</span><span class="mtxt"><b>${esc(u.displayName||"")}</b><small>로그인 중 · 메모가 기기끼리 맞춰집니다</small></span><button class="btn small ghost" id="mOut">로그아웃</button></div>`
     :`<div class="mrow"><span class="micon">👤</span><span class="mtxt"><b>로그인</b><small>Google · 원어 메모를 기기끼리 맞추고 나눌 때만 필요합니다</small></span><button class="btn small" id="mIn"${A.ready?"":" disabled"}>로그인</button></div>`;
-  drawer("메뉴",`${acct}
-   <div class="mgrp">번역본</div>${[["ko","우리말"],["en","영어"],[undefined,""]].map(([lg,lb])=>`${lb?`<div class="mtrl">${lb}</div>`:""}<div class="seg sseg mseg">${TR_LIST.filter(t=>t.lang===lg).map(t=>`<button aria-checked="${tr===t.id}" data-mtr="${t.id}">${esc(lg===undefined?t.name:t.name.replace(/ \(.*\)/,""))}</button>`).join("")}</div>`).join("")}<p class="lead" style="margin:2px 0 0">개역개정·새번역: 대한성서공회 사용 허락. NRSV(NCC)·ESV(Crossway)·NIV 1984(Biblica): 사용 허락. 개역한글은 당분간 함께 둡니다. 각주는 절 아래에, 소제목은 절 위에 작게 보입니다.</p>
+  /* 2026-11-27: 자주 쓰는 읽기 설정(번역본·모음·밝기)을 위로, 로그인은 그 아래로 */
+  drawer("메뉴",`<div class="mgrp">번역본</div>${[["ko","우리말"],["en","영어"],[undefined,""]].map(([lg,lb])=>`${lb?`<div class="mtrl">${lb}</div>`:""}<div class="seg sseg mseg">${TR_LIST.filter(t=>t.lang===lg).map(t=>`<button aria-checked="${tr===t.id}" data-mtr="${t.id}">${esc(lg===undefined?t.name:t.name.replace(/ \(.*\)/,""))}</button>`).join("")}</div>`).join("")}<p class="lead" style="margin:2px 0 0">개역개정·새번역: 대한성서공회 사용 허락. NRSV(NCC)·ESV(Crossway)·NIV 1984(Biblica): 사용 허락. 개역한글은 당분간 함께 둡니다. 각주는 절 아래에, 소제목은 절 위에 작게 보입니다.</p>
    <div class="mgrp">히브리어 모음</div><div class="seg sseg mseg">${[["on","모음 보이기"],["off","모음 숨기기 (자음만)"]].map(([k,n])=>`<button aria-checked="${niqGet()===k}" data-mniq="${k}">${n}</button>`).join("")}</div>
    <div class="mgrp">밝기</div><div class="seg sseg mseg">${[["auto","기기 설정대로"],["light","밝게"],["dark","어둡게"]].map(([k,n])=>`<button aria-checked="${th===k}" data-mth="${k}">${n}</button>`).join("")}</div>
+   ${acct?`<div class="mgrp">계정</div>${acct}`:""}
    <div class="mlist">
      <button class="mitem" id="mInstall"><span>📲</span>홈 화면에 추가</button>
      <button class="mitem" id="mTut"><span>📖</span>처음 쓰는 법</button>

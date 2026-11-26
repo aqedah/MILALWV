@@ -72,7 +72,7 @@ function rtFrameHTML(){ const S=view.st; if(!S.R) return ""; const V=spanVerses(
   const A=lexOf(keys.slice(0,2)), Z=lexOf(keys.slice(-2)), both=[...A.keys()].filter(li=>Z.has(li));
   const ref=k=>`${PLAN.abbr[S.R.b-1]} ${k}`;
   return `<div class="rtframe">${toolRule(`처음 두 절(${ref(keys[0])}, ${keys[1].split(":")[1]})과 마지막 두 절(${ref(keys[keys.length-2])}, ${keys[keys.length-1].split(":")[1]})에 함께 나오는 낱말을 모았습니다(전치사·접속사·관사 같은 기능어는 뺌). ${both.length}개.`,"처음과 끝이 정말 맞물려 그 사이를 한 단락으로 묶는지는 본문을 읽고 판단하세요. 범위(장)를 바꾸면 다시 맞대 봅니다.")}
-    ${both.length?`<ul class="rtfl">${both.map(li=>{ const a=A.get(li), z=Z.get(li); return `<li><span class="heb">${esc(SD.L[li][0])}</span> ${esc(lexGloss(li))} <button class="qlink" data-svi="${SD.vOf[a]}" data-swj="${a}">${esc(sRef(SD.vOf[a]))}</button> ⫽ <button class="qlink" data-svi="${SD.vOf[z]}" data-swj="${z}">${esc(sRef(SD.vOf[z]))}</button></li>`; }).join("")}</ul>`:`<p class="lead">처음과 끝에 함께 나오는 낱말이 없습니다.</p>`}</div>`; }
+    ${both.length?`<ul class="rtfl">${both.map(li=>{ const a=A.get(li), z=Z.get(li); return `<li><span class="heb">${esc(SD.L[li][0])}</span> ${esc(lexGloss(li))} <button class="qlink" data-svi="${SD.vOf[a]}" data-swj="${a}">${esc(sRef(SD.vOf[a]))}</button> ⫽ <button class="qlink" data-svi="${SD.vOf[z]}" data-swj="${z}">${esc(sRef(SD.vOf[z]))}</button> <button class="btn small ghost rtfm" data-rtfm="${a}:${z}:${li}">${window.nbActive&&nbActive()?"노트에 담기":"메모"}</button></li>`; }).join("")}</ul>`:`<p class="lead">처음과 끝에 함께 나오는 낱말이 없습니다.</p>`}</div>`; }
 function renderReadTools(){ const S=view.st, R=S.R, G=rtGenres(R), rec=rtRec(R);
   if(!S.rtSide) S.rtSide=G.gs.length&&!G.gs.includes("이야기")?"talk":"story";
   const side=S.rtSide, L=side==="story"?RT_STORY:RT_TALK;
@@ -102,6 +102,8 @@ function bindReadTools(m){ const S=view.st; if(rTab()!=="flow") return; const rr
   m.querySelectorAll("[data-rtall]").forEach(b=>b.onclick=()=>{ S.rtSide=b.dataset.rtall; S.rtOpen=null; render(); document.querySelector(".rtside")?.scrollIntoView({block:"start"}); });
   m.querySelectorAll(".rtgall").forEach(d=>d.ontoggle=()=>{ S.rtGenAll=d.open; }); m.querySelectorAll(".rtfar").forEach(d=>d.ontoggle=()=>{ S.rtFar=d.open; });
   m.querySelectorAll("[data-rtgo]").forEach(b=>b.onclick=()=>{ const [bk,c1,c2,v]=b.dataset.rtgo.split(":").map(Number); rtOpen(bk,c1,c2,v); });
+  m.querySelectorAll("[data-rtfm]").forEach(b=>b.onclick=()=>{ const [a,z,li]=b.dataset.rtfm.split(":").map(Number), vi=SD.vOf[a], anchor=anchorVerse(vi);
+    openAnnotEditor("verse",vi,{_new:true,anchor,key:anKey("verse",anchor),tags:["틀"],observation:`[ ] 틀 후보: '${lexGloss(li)}'(${SD.L[li][0]}) — 처음 ${sRef(vi)} ⫽ 끝 ${sRef(SD.vOf[z])}\n`}); });
   m.querySelectorAll("[data-rtapp]").forEach(b=>b.onclick=()=>{ const [k,i]=b.dataset.rtapp.split(":"), t=RT_ALL.find(x=>x.k===k), a=t&&t.app[+i]; if(!a) return;
     if(a.tool){ S.mode="tool"; S.tool=a.tool; S.sub=""; S.godv=null; if(S.range==="all") S.range="book"; S.rmode="tool"; render(); scrollTo({top:0}); return; }
     if(a.cmp){ const x=R_START.find(y=>y.k==="compare"); S.mode=x.go.mode; S.rmode=S.mode; render(); scrollTo({top:0}); return; }
