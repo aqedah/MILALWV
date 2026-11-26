@@ -65,12 +65,15 @@ function qRun(P,sp,limit){ qIndex(); const t0=qeNow(); const order=[]; (function
   const U=SD.qi.U, out=[], asg=new Array(order.length); let capped=false, steps=0, stepsHit=false; const STEP_MAX=4e6;
   const okNode=(n,id)=>{ for(const c of n.conds) if(!qCond(n.t,id,c)) return false; asg[n.k]=[n.t,id]; for(const [a,op,b] of chk[n.k]) if(!qRel(op,asg[a],asg[b])) return false; return true; };
   const inside=(n,id,p)=>{ if(n.t==="word") return true; const PU=p[0]==="word"?null:U[p[0]]; if(!PU) return false; for(const w of qWords(n.t,id)) if(PU[w]!==p[1]) return false; return true; };
+  /* 2026-11-27: 범위(절까지)를 정하면 맨 위 단위뿐 아니라 그 아래 단위·낱말도 범위 안에서만 맞춘다(예: 창 1:1 + 'chapter > word' 가 1장 전체를 내던 문제) */
+  let allow=null;
   function rec(i){ if(out.length>=limit){ capped=true; return; } if(i===order.length){ out.push(asg.slice()); return; }
     const n=order[i], p=asg[n.parent.k], seen=new Set(); const TU=U[n.t];
     for(const w of qWords(...p)){ const id=n.t==="word"?w:TU[w]; if(seen.has(id)) continue; seen.add(id); if(++steps>STEP_MAX){ capped=true; stepsHit=true; return; }
-      if(!inside(n,id,p)) continue; if(!okNode(n,id)) continue; rec(i+1); if(capped&&out.length>=limit) return; } }
+      if(!inside(n,id,p)) continue; if(allow&&!(n.t==="word"?allow.has(id):qWords(n.t,id).some(x=>allow.has(x)))) continue; if(!okNode(n,id)) continue; rec(i+1); if(capped&&out.length>=limit) return; } }
   const R=P.root, RU=U[R.t], seen=new Set(); const V=qeSpanVerses(sp);
   const starts=V?V.flatMap(vi=>{ const [, , , , ,s,n]=SD.V[vi]; return Array.from({length:n},(_,j)=>s+j); }):null;
+  if(starts) allow=new Set(starts);
   const iter=starts||{length:SD.wl.length,[Symbol.iterator]:function*(){ for(let i=0;i<SD.wl.length;i++) yield i; }};
   for(const w of iter){ const id=R.t==="word"?w:RU[w]; if(seen.has(id)) continue; seen.add(id);
     if(!okNode(R,id)) continue; rec(1); if(out.length>=limit||steps>STEP_MAX){ capped=true; if(steps>STEP_MAX) stepsHit=true; break; } }

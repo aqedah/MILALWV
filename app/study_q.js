@@ -62,7 +62,7 @@ function qResearchHints(P){ const Hs=[]; const Q=qExampleLive()?Q_QUESTIONS.find
   if(!Q||!Q.hints){ if(has("lex")) Hs.push("이 낱말이 나올 때 바로 앞 절과 뒤 절을 함께 읽고, 늘 같은 역할을 하는지 적어 보세요."); if(has("typ")) Hs.push("문장 종류가 같아도 쓰임이 같은지 몇 곳을 골라 견주어 보세요."); if(has("domain")) Hs.push("서술자의 말과 인물의 말에서 같은 모양이 다르게 쓰이는지 보세요."); if(has("function")) Hs.push("그 구가 문장 앞에 오는지 뒤에 오는지(어순)를 적어 보세요."); }
   Hs.push("한 책이나 한 장에 몰려 있다면 그 장을 구조 화면에서 열어 흐름 속에서 보세요."); return Hs.slice(0,4); }
 /* ===== 실행: 워커가 있으면 워커에서(화면이 멈추지 않음), 없거나 실패하면 주 스레드에서 같은 엔진으로 ===== */
-const Q_WORKER_URL="app/study_qw.js", Q_ENGINE_V="3";
+const Q_WORKER_URL="app/study_qw.js", Q_ENGINE_V="4";
 function qWorkerOn(){ try{ if(localStorage.getItem("milal-q-worker")==="off") return false; }catch(e){} return typeof Worker!=="undefined"&&!window.__qWorkerBroken; }
 function qWorkerGet(){ const S=view.st; if(S.qw) return S.qw; try{ const w=new Worker(Q_WORKER_URL+"?v="+Q_ENGINE_V,{name:Q_ENGINE_V}); w.key=null; w.onmessage=ev=>qWorkerMsg(ev.data); w.onerror=e=>{ console.warn("검색 워커 오류",e.message); window.__qWorkerBroken=true; const seq=S.qSeq; qWorkerDrop(); if(S.qres&&S.qres.loading&&S.qres.seq===seq){ qExecSync(); render(); } }; S.qw=w; return w; }catch(e){ window.__qWorkerBroken=true; return null; } }
 function qWorkerDrop(){ const S=view.st; if(S.qw){ try{ S.qw.terminate(); }catch(e){} S.qw=null; } }

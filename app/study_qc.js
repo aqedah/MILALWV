@@ -44,7 +44,7 @@ function qcCardHTML(Q,cd,i){ const k=String(i), c=cd.c; let f="";
   const lk=c.lex, li=lk&&SD.lexByKey[lk]?SD.lexByKey[lk][0]:null;
   f+=`<label class="qf qlex">사전형${li!=null?`<span class="qlexv"><span class="heb">${esc(SD.L[li][0])}</span> ${esc(lexGloss(li))}<button class="qx" data-qclexx="${k}" aria-label="지우기">✕</button></span>`:lk?`<span class="qlexv">${esc(lk)}<button class="qx" data-qclexx="${k}">✕</button></span>`:`<input data-qclexq="${k}" placeholder="뜻·히브리어·H번호" autocomplete="off"><span class="qsug" id="qcsug-${k}"></span>`}</label>`;
   f+=qcSel(k,"sp",Object.entries(SP_K),c.sp,"품사");
-  if(c.sp==="verb") f+=qcSel(k,"vs",Object.entries(VS_K),c.vs,"줄기")+qcSel(k,"vt",Object.entries(VT_K),c.vt,"형태");
+  if(c.sp==="verb"||c.vs||c.vt) f+=qcSel(k,"vs",Object.entries(VS_K),c.vs,"줄기")+qcSel(k,"vt",Object.entries(VT_K),c.vt,"형태");
   if(cd.more||c.ps||c.gn||c.nu) f+=qcSel(k,"ps",[["p1","1인칭"],["p2","2인칭"],["p3","3인칭"]],c.ps,"인칭")+qcSel(k,"gn",[["m","남성"],["f","여성"],["c","공성"]],c.gn,"성")+qcSel(k,"nu",[["sg","단수"],["pl","복수"],["du","쌍수"]],c.nu,"수");
   else f+=`<button class="qmore" data-qcmore="${k}">인칭·성·수 ›</button>`;
   f+=qcSel(k,"fn",SD.FN.filter(x=>FN_K[x]).map(x=>[x,FN_K[x]]),cd.fn,"문장 속 역할");
@@ -67,7 +67,7 @@ function qcRender(){ const S=view.st; S.qc ||= qcNew("word");
   if(qCanonT(cur)!==qCanonT(qGen(qcBlock(S.qc)))){ const Q=qcFromText(cur); if(Q){ S.qc=Q; qcSync(); } else if(cur.trim()){ S.qui="adv"; S.qEdit=true; return renderQuery(); } else qcSync(); }
   else if(!S.qb||S.qMode!=="blocks") qcSync();
   const Q=S.qc, R=S.qres, hasRes=!!(R&&(R.hits||R.err));
-  let h=`<section class="sec">${qModeBar("card")}
+  let h=`<section class="sec">${qModeBar("card")}${S.qPending&&!(S.qres&&(S.qres.hits||S.qres.err))&&typeof qPendingHTML==="function"?qPendingHTML():""}
     <span class="label">무엇을 찾으시나요?</span><div class="qctgt">${[["word","낱말","한 낱말의 사전형·품사·동사 형태"],["clause","절","절의 종류, 한 절 안의 여러 낱말"]].map(([k,n,d])=>`<button aria-checked="${Q.tgt===k}" data-qctgt="${k}"><b>${n}</b><small>${d}</small></button>`).join("")}</div>`;
   const clBox=`<div class="qfs">${qcSel("cl","typ",qcTyOpts(),Q.cl.typ,"절의 종류")}${qcSel("cl","domain",[["N","서술"],["Q","인물의 말"],["D","담화(율법·시 등)"]],Q.cl.domain,"누구의 말")}</div>`;
   if(Q.tgt==="clause") h+=`<div class="qcbox"><div class="qch"><b>절의 조건</b></div>${clBox}</div>`;
@@ -89,7 +89,7 @@ function qcFromWord(wi){ const S=view.st; if(S.mode==="verse") S.fromText={R:{..
   if(S.fromText){ try{ history.pushState({milal:"word"},""); }catch(e){} } render(); scrollTo({top:0}); }
 function qcJob(a,z){ const S=view.st, go=()=>{ S.wide=false; setRange({b:18,c1:a,c2:z}); render(); }; if(SD.loaded.has(18)) go(); else loadBook(18).then(go); }
 function bindQueryCards(m){ const S=view.st, Q=S.qc; if(!Q) return; const rr=()=>{ qcSync(); const y=scrollY; render(); scrollTo({top:y}); };
-  m.querySelectorAll("[data-qctgt]").forEach(b=>b.onclick=()=>{ const t=b.dataset.qctgt; if(t===Q.tgt) return; Q.tgt=t; if(t==="word"){ Q.ws=Q.ws.slice(0,1); if(!Q.ws.length) Q.ws=[qcCard()]; Q.ws[0].op=""; } rr(); });
+  m.querySelectorAll("[data-qctgt]").forEach(b=>b.onclick=()=>{ const t=b.dataset.qctgt; if(t===Q.tgt) return; Q.tgt=t; if(t==="word"){ Q.hold=Q.ws.slice(1); Q.ws=Q.ws.slice(0,1); if(!Q.ws.length) Q.ws=[qcCard()]; Q.ws[0].op=""; } else if(Q.hold&&Q.hold.length){ Q.ws=Q.ws.concat(Q.hold); Q.hold=null; } rr(); });   /* 2026-11-27: '낱말'로 바꿔도 다른 낱말 카드는 보관했다가 '절'로 돌아오면 되살림 */
   m.querySelectorAll("[data-qcs]").forEach(s=>s.onchange=()=>{ const k=s.dataset.qcs, f=s.dataset.f, v=s.value; if(k==="cl"){ if(v) Q.cl[f]=v; else delete Q.cl[f]; rr(); return; }
     const cd=Q.ws[+k]; if(f==="fn") cd.fn=v; else { if(v) cd.c[f]=v; else delete cd.c[f]; if(f==="sp"&&v!=="verb"){ delete cd.c.vs; delete cd.c.vt; } } rr(); });
   m.querySelectorAll("[data-qcop]").forEach(s=>s.onchange=()=>{ Q.ws[+s.dataset.qcop].op=s.value; rr(); });

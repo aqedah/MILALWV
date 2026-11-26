@@ -566,3 +566,19 @@ h3{font-size:14px;margin:14px 0 4px}
 .rtcg{font-size:12.5px;color:var(--muted);min-width:34px;align-self:center}
 :root[data-theme="dark"] .qmodes button.adv:not([aria-selected="true"]) small{color:#E3A5A5}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .qmodes button.adv:not([aria-selected="true"]) small{color:#E3A5A5}}
+/* 2026-11-27 점검 반영: 누르기 쉬운 크기(44px 안팎) */
+.menubtn{width:44px;height:44px}
+.sbar .iconbtn{min-width:42px;height:44px}
+.mtog.back{min-height:38px;padding:6px 14px;font-size:13px}
+.qmvb{min-width:44px;height:40px}
+#selpop .mkc{width:34px;height:34px}
+.leaflet-touch .leaflet-bar a,.leaflet-bar a{width:40px!important;height:40px!important;line-height:40px!important;font-size:20px!important}
+.sfz button{min-height:44px}
+/* 어두운 화면에서도 형광펜 안 글자는 진하게 */
+.mk.usr[style*="background"],.mk.usr[style*="background"] *{color:#1b1b1b}
+:root[data-theme="dark"] .qerr{color:#FF8FA3}:root[data-theme="dark"] .ssub{color:#D8B36A}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .qerr{color:#FF8FA3}:root:not([data-theme="light"]) .ssub{color:#D8B36A}}
+/* 기록 탭 '내 기록 / 나눔' 등: 단추 수만큼 전체 폭을 나눠 씀 */
+.seg.smode.rseg{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
+/* 펼쳐 가는 목표가 고정 머리줄에 가리지 않게 */
+.rtrow,.rtside,.rth,#qResults,#sToolRes{scroll-margin-top:170px}

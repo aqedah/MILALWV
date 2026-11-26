@@ -96,7 +96,7 @@ function openMenu(){ const A=window.MILAL_AUTH, u=A.user, th=themeGet(), tr=trId
   root.querySelectorAll("[data-mniq]").forEach(b=>b.onclick=()=>{ niqSet(b.dataset.mniq); openMenu(); });
   root.querySelectorAll("[data-mth]").forEach(b=>b.onclick=()=>{ themeSet(b.dataset.mth); openMenu(); });
   on("mInstall",()=>{ close(); openInstallSheet(); }); on("mTut",()=>{ close(); openTutorial(); }); on("mAbout",()=>{ close(); openAbout(); });
-  on("mSrc",()=>{ close(); const s=document.querySelector(".ssrc"); if(s) s.scrollIntoView({behavior:"smooth",block:"start"}); }); }
+  on("mSrc",()=>{ close(); const s=document.querySelector(".ssrc .lead"); if(typeof sheet==="function") sheet("자료 출처와 사용 조건",`<p class="lead">${s?s.innerHTML:(typeof srcText==="function"?srcText():"")}</p><p class="lead">이 앱은 무료·비영리로 운영합니다. BHSA 자료는 CC BY-NC 4.0 조건을 따릅니다.</p>`); else if(s) s.scrollIntoView({behavior:"smooth",block:"start"}); }); }
 function bindHostMenu(el){ const b=el.querySelector("#menuBtn"); if(b) b.onclick=openMenu; }
 
 themeApply();
