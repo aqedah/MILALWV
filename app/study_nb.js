@@ -78,7 +78,7 @@ function nbToolsHTML(r){ if(!window.rtGenres) return nbGuideHTML(r.b,r.c1,9,r.q)
   const story=G.gs.includes("이야기");
   return `<div class="nbguide"><span class="label">무엇을 관찰해 볼까요? <small>· ${esc(r.q)} — 장르 <b>${G.gs.map(esc).join(" · ")}</b></small></span>
     <div class="rtchips"><b class="rtcg">앱으로</b>${R_FLOWT.filter(x=>x[0]!=="theory").map(x=>`<button class="rtchip" data-nbtl="${x[0].slice(5)}"><span>⌕</span>${esc(x[1])}</button>`).join("")}</div>
-    <div class="rtchips"><b class="rtcg">도구</b>${(story?RT_STORY.filter(t=>rec.has(t.k)).slice(0,0):[]).join("")}${story?`<button class="rtchip" data-nbrt="story:"><span>11</span>이야기를 읽는 도구</button>`:""}${L.filter(t=>!story||!RT_STORY.some(x=>x.k===t.k)).map(t=>`<button class="rtchip" data-nbrt="${RT_STORY.some(x=>x.k===t.k)?"story":"talk"}:${t.k}"><span>${esc(t.s)}</span>${esc(t.n)}</button>`).join("")}</div>
+    <div class="rtchips"><b class="rtcg">도구</b>${(story?RT_STORY.filter(t=>rec.has(t.k)).slice(0,0):[]).join("")}${story?`<button class="rtchip" data-nbrt="story:"><span>${RT_STORY.length}</span>이야기를 읽는 도구</button>`:""}${L.filter(t=>!story||!RT_STORY.some(x=>x.k===t.k)).map(t=>`<button class="rtchip" data-nbrt="${RT_STORY.some(x=>x.k===t.k)?"story":"talk"}:${t.k}"><span>${esc(t.s)}</span>${esc(t.n)}</button>`).join("")}</div>
     <p class="lead" style="margin:4px 0 0;font-size:12px">누르면 이 노트의 본문(${esc(r.q)})으로 연구 탭이 열립니다. 찾은 것은 '노트에 담기'로 여기 모으세요. 답(뜻)은 본문을 읽고 판단합니다.</p></div>`; }
 function nbGoTool(kind,val){ const S=view.st, s=S.nbView?nbGet(S.nbView):null, r=s&&s.ranges&&s.ranges[0];
   const go=()=>{ if(r){ S.wide=false; setRange({b:r.b,c1:r.c1,c2:r.c2}); }

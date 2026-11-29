@@ -40,7 +40,7 @@ function rChLabel(){ const R=view.st.R; if(!R) return ""; if(rHasV(R)) return rT
 function rTab(){ const S=view.st; if(!S.rtab){ try{ S.rtab=localStorage.getItem("milal-rtab")||"flow"; }catch(e){ S.rtab="flow"; } } return R_TABS.some(t=>t[0]===S.rtab)?S.rtab:"flow"; }
 function renderResearchStart(){ const S=view.st, tab=rTab();
   let h=`<section class="sec"><h2 class="qtitle">무엇을 살펴볼까요?</h2>${window.nbStartHTML?nbStartHTML():""}<div class="rtabs" role="tablist">${R_TABS.map(([k,n,ic])=>`<button role="tab" aria-selected="${tab===k}" data-rtab="${k}">${RI(R_ICON[ic])}<span>${n}</span></button>`).join("")}</div>`;
-  S.rtFrom=null;
+  S.rtFrom=null; S.rtTool=null;
   if(tab==="flow") h+=window.renderReadTools?renderReadTools():"";
   else if(tab==="find") h+=`<p class="lead rlead">${S.wide?`살펴볼 곳은 <b>구약 전체</b>입니다(범위 없음). ${esc(rChLabel())}만 보려면 <button class="rhere" id="rFreeOff">여기</button>를 누르세요.`:`살펴볼 곳은 <b>현재 ${esc(rChLabel())}</b>입니다. 자유롭게 연구하고 싶으면 <button class="rhere" id="rFree">여기</button>를 눌러 시작하세요.`}</p><p class="lead rsub">원문 자료(BHSA)에서 낱말·형태·문장 모양을 찾습니다.</p><div class="rgrid g2 rfind">${R_FINDT.map(rTile).join("")}</div><p class="lead" style="margin-top:10px"><button class="mtog" id="rSaved">보관한 검색식</button></p>`;
   else h+=window.renderMapTab?renderMapTab():"";
@@ -239,7 +239,7 @@ function openStudyInfo(){ const tab=typeof navOf==="function"?navOf():"struct";
     <p><b>표시와 메모</b> — 히브리어나 번역 글자를 길게 눌러 끌어 고르면 아래에 도구 줄이 나옵니다. 형광펜(네 가지 색)·밑줄·괄호·복사·메모를 고르세요. 장 전체에 쓰는 메모는 <b>구간 메모</b>입니다. 표시가 거슬리면 <b>표시 숨기기</b>.</p>
     <p><b>글자 크기</b> — 가− / 가+. 번역본·히브리어 모음 숨기기·밝기는 오른쪽 위 ☰ 메뉴에 있습니다.</p></div>`],
    research:["연구 탭 쓰는 법",`<div class="theory"><p>연구 탭은 위에서 고른 범위(지금 보는 책·장)를 원문으로 살핍니다. 위의 세 갈래에서 고르세요.</p>
-    <p><b>읽는 도구</b> — 이 본문의 장르와 손에 드는 도구, 앱이 찾아 주는 것(반복·화자·장면·전환·인물), 이야기·대화를 읽는 22가지 도구. 도구를 누르면 설명·표시·보기가 펼쳐지고, '앱으로 찾기'가 있는 도구는 원문에서 그 모양을 찾아 줍니다.</p>
+    <p><b>읽는 도구</b> — 이 본문의 장르와 손에 드는 도구, 앱이 찾아 주는 것(반복·화자·장면·전환·인물), 이야기·대화를 읽는 도구(가이드북 책머리 23가지). 도구를 누르면 설명·표시·보기가 펼쳐지고, '앱으로 찾기'가 있는 도구는 원문에서 그 모양을 찾아 줍니다.</p>
     <p><b>낱말·문법 찾기</b> — 문법·문장 모양 찾기(카드로 쉽게, 상자·검색식으로 깊이), 낱말의 다른 용례, 두 본문 비교.</p>
     <p><b>지도에서 보기</b> — 이 범위에 나오는 땅이름을 지도에 보여 줍니다.</p>
     <p>앱이 찾은 것은 낱말 모양으로 찾은 <b>후보</b>입니다. 그것이 무엇을 뜻하는지는 본문을 읽고 판단하세요. 결과의 절을 누르면 본문으로 가고, '← 돌아가기'로 같은 자리에 돌아옵니다.</p></div>`],

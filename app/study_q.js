@@ -109,6 +109,8 @@ function qDiagStart(){ const S=view.st, R=S.qres; if(!R||R.n!==0||R.diag||!R.P) 
 function qDiagHTML(R){ const D=R.diag; if(!D) return ""; const L=D.done.slice().sort((a,b)=>a.n-b.n);
   return `<div class="qdiag"><span class="label">왜 0건일까요? <small>— 조건을 하나씩 빼고 같은 곳(${esc(R.range||stRangeLabel())})에서 다시 세어 봤습니다</small></span>${L.length?`<ul>${L.map((d,i)=>`<li>${esc(d.say)} 조건을 빼면 <b>${d.n.toLocaleString()}건${d.more?" 이상":""}</b> <button class="btn small ghost" data-qdiag="${i}">이렇게 찾기</button></li>`).join("")}</ul>`:D.todo?"":`<p class="lead">조건 하나를 빼도 0건입니다. 찾는 곳을 넓혀 보세요.</p>`}${D.todo?`<p class="lead">세는 중… (${D.todo}개 남음)</p>`:""}</div>`; }
 /* 주 스레드 실행(워커 없을 때·시험용). 같은 엔진 함수(study_qe.js)를 그대로 쓴다 */
+/* 읽는 도구에서 온 검색: 결과 한 줄을 그 도구로 적어 두기('◎ 침묵으로 적기') — 받침에 따라 '으로/로' */
+function rtToolAs(t){ const c=t.n.charCodeAt(t.n.length-1)-0xAC00, f=c>=0&&c<11172?c%28:0; return `${t.s} ${t.n}${f===0||f===8?"로":"으로"}`; }
 function qExecSync(){ const S=view.st; const text=S.qMode==="text"?S.qt:qGen(S.qb||qNew("clause")); const P=qParse(text); const sp=stSpans(); if(P.err){ S.qres={err:P.err}; return; }
   const fromNote=(S.qres&&S.qres.loading&&S.qres.fromNote)||S.qFromNote||null; const prev=S.qres&&S.qres.hits?{n:S.qres.n,text:S.qres.text}:(S.qres&&S.qres.loading?S.qres.prev:null);
   let r; try{ r=qRun(P,sp,20000); }catch(e){ S.qres={err:"검색 중 문제가 생겼습니다: "+e.message}; return; }
@@ -188,7 +190,7 @@ function qHitList(R,more){ const hits=R.hits; const vs=[...hits.keys()].sort((a,
   let h=`<div class="shits">`+vs.slice(0,lim).map(vi=>{ const H=sHeb(vi), set=hits.get(vi);
     const heb=H.map((t,j)=>{ const wi=SD.V[vi][5]+j; return set.has(wi)?`<mark>${esc(t.trimEnd())}</mark>${t.endsWith(" ")?" ":""}`:esc(t); }).join("");
     const words=[...set].map(wi=>{ const j=wi-SD.V[vi][5]; return `${esc(sHan(vi)[j])}`; }).join(", ");
-    return `<div class="qhit"><button class="shit" data-svi="${vi}" data-swj="${[...set][0]}"><small>${esc(sRef(vi))}${words?` · ${words}`:""}</small><span class="heb">${heb}</span><span class="kr">${esc(krvText(vi))}</span></button><div class="qhitb"><button class="btn small ghost" data-qwhy="${vi}">맞은 자리</button><button class="btn small ghost" data-qmemo="${vi}">${window.nbActive&&nbActive()?"노트에 담기":"메모"}</button></div><div class="qwhy" id="qwhy-${vi}" hidden></div></div>`; }).join("")+`</div>`;
+    return `<div class="qhit"><button class="shit" data-svi="${vi}" data-swj="${[...set][0]}"><small>${esc(sRef(vi))}${words?` · ${words}`:""}</small><span class="heb">${heb}</span><span class="kr">${esc(krvText(vi))}</span></button><div class="qhitb"><button class="btn small ghost" data-qwhy="${vi}">맞은 자리</button><button class="btn small ghost" data-qmemo="${vi}">${view.st.rtFrom&&view.st.rtTool?esc(rtToolAs(view.st.rtTool))+" 적기":window.nbActive&&nbActive()?"노트에 담기":"메모"}</button></div><div class="qwhy" id="qwhy-${vi}" hidden></div></div>`; }).join("")+`</div>`;
   if(vs.length>lim) h+=`<button class="morebtn" data-smore="1">${vs.length-lim}절 더 보기 ▾</button>`; return h; }
 /* 맞은 자리: 이 절에 걸린 묶음(튜플)마다 조건 → 실제로 맞은 본문 */
 /* 조건 하나를 쉬운 말로: 자료가 판정한 범위만 말한다(조건 없는 단위는 '아무 절'처럼) */
@@ -244,7 +246,7 @@ function bindQuery(m){ const S=view.st; const rr=()=>{ const y=scrollY; render()
     const say=(S.qui==="card"&&S.qc?qcSay(S.qc):qSayAll(S.qb||qNew("clause"))).replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim();
     const words=set?[...set].map(wi=>SD.L[SD.wl[wi]][0]+(sHan(vi)[wi-SD.V[vi][5]]?"("+sHan(vi)[wi-SD.V[vi][5]]+")":"")).join(", "):"";
     const obs=`[검색으로 찾음${S.rtFrom?" · "+S.rtFrom:""}] ${say}${words?` · 맞은 낱말: ${words}`:""}${R&&R.range?` · 범위 ${R.range}`:""}\n`;
-    const anchor=anchorVerse(vi); openAnnotEditor("verse",vi,{_new:true,anchor,key:anKey("verse",anchor),tags:["검색 근거"].concat(window.nbActiveTag&&nbActiveTag()?[nbActiveTag()]:[]),observation:obs}); });
+    const anchor=anchorVerse(vi); openAnnotEditor("verse",vi,{_new:true,anchor,key:anKey("verse",anchor),tags:(S.rtFrom&&S.rtTool?[S.rtTool.n]:[]).concat(["검색 근거"]).concat(window.nbActiveTag&&nbActiveTag()?[nbActiveTag()]:[]),observation:obs}); });
   const qn=m.querySelector("#qNote"); if(qn) qn.onclick=qNoteForSearch; const qs2=m.querySelector("#qSave2"); if(qs2) qs2.onclick=()=>qSaveCurrent();
   m.querySelectorAll("[data-smore]").forEach(b=>b.onclick=()=>{ S.more=(S.more||1)+1; rr(); });
   const qs=m.querySelector("#qSave"); if(qs) qs.onclick=()=>{ if(S.qMode==="text"){ const ta=document.getElementById("qText"); if(ta) S.qt=ta.value; } qSaveCurrent(); };
