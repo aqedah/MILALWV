@@ -11,7 +11,7 @@ const R_START=[
   {k:"usage",t:"낱말의 다른 용례 찾기",d:"한 낱말이 구약 전체에서 어디에(책별로) 쓰였는지",go:{mode:"word"}},
   {k:"compare",t:"두 본문 비교하기",d:"관계가 있다고 보는 두 본문의 언어 근거 — 같은 순서로 이어진 말·드물게 함께 쓰인 낱말",go:{mode:"compare"}},
   {k:"query",t:"문법·문장 모양 찾기",d:"낱말의 형태, 절의 종류, 한 절 안의 여러 낱말을 조건 카드로 묶어 찾기 · 고급 검색(TF 검색식)도 여기서",go:{mode:"query"}}];
-const R_FLOW=[["화자","서술과 인물의 말"],["장면","장면이 바뀌는 단서"],["전환","서술 흐름이 바뀌는 단서"],["인물","주어로 나온 이름"]];
+const R_FLOW=[["화자","서술과 인물의 말"],["장면","장면이 바뀌는 단서"],["전환","문장 꼴이 바뀌는 곳"],["인물","주어로 나온 이름"]];
 /* 흐름 도구 결과 위의 공통 상자: 앱이 무슨 규칙으로 찾았는지(사실)와, 그 뜻은 본문에서 판단할 일임을 나눠 적는다 */
 const toolRule=(rule,judge)=>`<div class="trule"><p><b>찾은 규칙</b> ${rule}</p><p><b>판단은 본문에서</b> ${judge}</p></div>`;
 const toolExcl=(title,items)=>items.length?`<details class="mdet"><summary>${title} — 왜 뺐는지</summary><ul class="sexl">${items.slice(0,60).map(([vi,wj,why])=>`<li><button class="qlink" data-svi="${vi}" data-swj="${wj}">${esc(sRef(vi))}</button> ${esc(why)}</li>`).join("")}${items.length>60?`<li>… ${items.length-60}곳 더</li>`:""}</ul></details>`:"";
@@ -32,7 +32,7 @@ const R_ICON={
   pin:'<path d="M12 21s-6.5-6.4-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.6 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/>',
   wave:'<path d="M3 9c3-3 6 3 9 0s6 3 9 0M3 15c3-3 6 3 9 0s6 3 9 0"/>'};
 const R_TABS=[["flow","읽는 도구","wave"],["find","낱말·문법 찾기","usage"],["map","지도에서 보기","pin"]];
-const R_FLOWT=[["tool:반복","반복","되풀이되는 말","repeat"],["tool:화자","화자","서술과 인물의 말","speak"],["tool:장면","장면","장면이 바뀌는 단서","scene"],["tool:전환","전환","서술 흐름이 바뀌는 단서","shift"],["tool:인물","인물","주어로 나온 이름","person"],["theory","바탕이 되는 생각","내러티브 비평으로 읽기","book"]];
+const R_FLOWT=[["tool:반복","반복","되풀이되는 말","repeat"],["tool:화자","화자","서술과 인물의 말","speak"],["tool:장면","장면","장면이 바뀌는 단서","scene"],["tool:전환","전환","문장 꼴이 바뀌는 곳","shift"],["tool:인물","인물","주어로 나온 이름","person"],["theory","바탕이 되는 생각","내러티브 비평으로 읽기","book"]];
 /* 2026-11-26 목사님: '문법·문장 모양'과 '고급 검색'을 한 칸으로(안에서 카드·상자·검색식을 오감) */
 const R_FINDT=[["query","문법·문장 모양 찾기","카드로 쉽게 · 상자·검색식(Text-Fabric)으로 깊이","cards"],["usage","낱말의 다른 용례","한 낱말이 구약 어디에(책별로)","usage"],["compare","두 본문 비교","같은 순서로 이어진 말·드문 낱말","compare"]];
 const rTile=([k,t,d,ic])=>`<button class="rtile" data-rstart="${k}">${RI(R_ICON[ic])}<b>${esc(t)}</b><small>${esc(d)}</small></button>`;
@@ -718,6 +718,7 @@ function notesPage(){ const S=view.st, L=studyNotes(); const show=view.snAll?L:L
   if(S.nseg==="annots") S.nseg="mine";
   let h=`<div class="seg smode rseg" role="tablist">${[["mine","내 기록"],["shared","나눔"]].map(([k,n])=>`<button role="tab" aria-checked="${S.nseg===k}" data-nseg="${k}">${n}</button>`).join("")}</div>`;
   if(S.nseg==="shared") return h+sharedPage();
+  if(window.bkNagHTML) h+=bkNagHTML();
   if(window.nbNotesHTML) h+=nbNotesHTML();
   if(window.recordsPage) return h+recordsPage();
   h+=`<section class="sec"><span class="label">원어 메모 · ${L.length}</span>`;

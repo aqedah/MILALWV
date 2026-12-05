@@ -591,3 +591,8 @@ h3{font-size:14px;margin:14px 0 4px}
 .nbnew textarea{width:100%;box-sizing:border-box}
 .rtfm{padding:2px 8px;font-size:12px;margin-left:4px}
 .nbrec .row{margin-top:6px}
+
+/* 2026-12-05: 확인됨(사람) / 앱 판정 구별, 신약 보기 표시, 백업 알림 */
+.spkwho i.cf-ok{background:#1d6b3a;color:#fff;font-weight:700}.spkwho i.cf-mine{background:#7a4a1a;color:#fff}.spkwho i.cf-est,.spkwho i.cf-cont,.spkwho i.cf-unk{background:none;border:1px dashed currentColor;color:var(--muted)}
+.rtnt{color:var(--muted);font-size:12px}
+.bknag{margin:10px 0;border:1.5px solid #b7791f;background:rgba(183,121,31,.08);border-radius:12px;padding:10px 14px;font-size:13.5px}.bknag p{margin:0 0 8px}

@@ -220,8 +220,18 @@ function exportRecords(fmt){ const S=view.st, F=S.rf||{kind:"all",tag:"",q:"",so
 function anAllRaw(){ return anTx("readonly",st=>st.getAll()).then(L=>L||[]); }
 function backupObject(){ return anAllRaw().then(L=>({schema:"MILALWV-BACKUP-1",exported_at:new Date().toISOString(),app_data_version:window.STUDY_V||"",bhsa:(window.SD&&SD.bhsa)||"2021",device:AN_DEVICE,
   counts:{annots:L.length,annots_deleted:L.filter(a=>a.deleted).length,word_notes:studyNotes().length,studies:window.nbLoad?nbLoad().length:0},annots:L,word_notes:studyNotes(),studies:window.nbLoad?nbLoad():[]})); }
+/* 백업 알림(2026-12-05): 기록은 이 기기에만 있으므로, 기록이 쌓였는데 백업한 지 오래면 기록 탭 맨 위에 알린다.
+   동기화(운영 규칙)는 건드리지 않는다. '나중에'는 7일 동안 숨긴다 */
+function bkNagHTML(){ if(window.ANNOT_SYNC_STATE) return ""; let last=0, snooze=0; try{ last=+localStorage.getItem("milal-last-backup")||0; snooze=+localStorage.getItem("milal-bk-snooze")||0; }catch(e){ return ""; }
+  const now=Date.now(), DAY=864e5; if(snooze>now) return "";
+  const n=anList().filter(a=>!a.deleted).length+(window.studyNotes?studyNotes().length:0)+(window.nbLoad?nbLoad().length:0);
+  if(n<5||(last&&now-last<14*DAY)) return "";
+  return `<div class="bknag" role="status"><p><b>기록 ${n}건이 이 기기에만 있습니다.</b> ${last?`마지막 백업은 ${Math.floor((now-last)/DAY)}일 전입니다.`:"아직 백업한 적이 없습니다."} 브라우저 자료가 지워지거나 기기를 바꾸면 잃을 수 있으니 백업 파일을 내려받아 두세요.</p><div class="row"><button class="btn small" data-bknag="now">백업 내려받기</button><button class="btn small ghost" data-bknag="later">나중에</button></div></div>`; }
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-bknag]"); if(!b) return; const box=b.closest(".bknag");
+  if(b.dataset.bknag==="now") exportBackup().then(()=>{ if(box) box.remove(); }).catch(err=>toast("백업하지 못했습니다: "+err.message));
+  else { try{ localStorage.setItem("milal-bk-snooze",String(Date.now()+7*864e5)); }catch(x){} if(box) box.remove(); } });
 function exportBackup(){ return backupObject().then(B=>{ const txt=JSON.stringify(B,null,1), name=`milal-백업-${B.exported_at.slice(0,10)}.json`; const url=URL.createObjectURL(new Blob([txt],{type:"application/json"}));
-  const a=document.createElement("a"); a.href=url; a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); },500); window.__lastBackup={name,txt}; toast(`백업을 내려받았습니다 (기록 ${B.counts.annots}건, 낱말 메모 ${B.counts.word_notes}건).`); return B; }); }
+  const a=document.createElement("a"); a.href=url; a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); },500); window.__lastBackup={name,txt}; try{ localStorage.setItem("milal-last-backup",String(Date.now())); localStorage.removeItem("milal-bk-snooze"); }catch(e){} toast(`백업을 내려받았습니다 (기록 ${B.counts.annots}건, 낱말 메모 ${B.counts.word_notes}건).`); return B; }); }
 const AN_KINDS=["word","verse","atom","range","note","mark"];
 function annotValid(a){ if(!a||typeof a!=="object") return "형식 아님"; if(typeof a.id!=="string"||!a.id) return "id 없음"; if(!AN_KINDS.includes(a.kind)) return "종류 모름"; const A=a.anchor; if(!A||typeof A!=="object") return "자리 없음";
   if(!(Number.isInteger(A.book)&&A.book>=1&&A.book<=39&&Number.isInteger(A.ch)&&Number.isInteger(A.vs))) return "자리(책·장·절) 이상"; if(!Array.isArray(A.word_ids)||!Array.isArray(A.clause_atom_ids)) return "낱말·절 원자 번호 없음";

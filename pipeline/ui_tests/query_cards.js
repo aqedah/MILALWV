@@ -52,7 +52,10 @@ const { chromium, devices } = require('playwright'); const OUT = (process.argv[2
   await pg.evaluate(() => { const S = view.st; S.qui = 'adv'; S.qMode = 'text'; S.qt = Q_RECIPES['장면']; render(); }); await pg.click('.qmodes [data-qm="card"]'); await W(300);
   const a2 = await pg.evaluate(() => ({ ui: view.st.qui, sheet: (document.querySelector('#sheetRoot') || {}).textContent })); ok('카드로 못 담는 식은 옮기지 않고 이유를 알림(식은 그대로)', a2.ui === 'adv' && /카드로 옮기지 못합니다/.test(a2.sheet), JSON.stringify(a2).slice(0, 200));
   await pg.evaluate(() => { document.getElementById('sheetRoot').innerHTML = ''; view.st.qui = 'card'; view.st.qc = qcNew('word'); qcSync(); view.st.qres = null; render(); });
-  // 욥기 발화 구간
+  // 욥기 발화 구간 — 욥기를 볼 때만 보임(2026-12-05)
+  const jobOff = await pg.evaluate(() => !!document.querySelector('[data-rjob]'));
+  await pg.evaluate(async () => { await loadBook(18); setRange({ b: 18, c1: 1, c2: 1 }); render(); }); await W(300);
+  ok('욥기 말하는 이별 단추는 욥기를 볼 때만', !jobOff && await pg.evaluate(() => !!document.querySelector('[data-rjob]')));
   await pg.click('[data-rjob="32-37"]'); await pg.waitForFunction(() => view.st.R && view.st.R.b === 18, null, { timeout: 30000 }); await W(300);
   const j = await pg.evaluate(() => ({ R: view.st.R, wide: view.st.wide, lead: document.querySelector('.qscope').textContent }));
   ok('예시 "엘리후 · 욥 32–37장" → 찾는 곳이 욥기 32–37장', j.R.c1 === 32 && j.R.c2 === 37 && !j.wide && /욥기 32–37장/.test(j.lead), JSON.stringify(j));

@@ -21,13 +21,13 @@ const { chromium, devices } = require('playwright'); const OUT = (process.argv[2
   // 고치기 → 이 기기 → 보내기 파일
   await pg.click('.spkt:nth-child(3) .spkwho'); await W(200); await pg.fill('#spkS', '선원들'); await pg.click('#spkOk'); await W(300);
   const e1 = await pg.evaluate(() => ({ who: document.querySelector('.spkt:nth-child(3) .spkwho b').textContent, conf: document.querySelector('.spkt:nth-child(3) .spkwho i').textContent, send: !!document.querySelector('#spkSend'), loc: localStorage.getItem('milal-spk-edits') }));
-  ok('이름 고치기 → "선원들 · 내가 고침", 이 기기에 저장, "공용 자료로 보내기" 단추', e1.who === '선원들' && e1.conf === '내가 고침' && e1.send && /선원들/.test(e1.loc), JSON.stringify(e1).slice(0, 200));
+  ok('이름 고치기 → "선원들 · 내가 고침", 이 기기에 저장, "공용 자료로 보내기" 단추', e1.who === '선원들' && e1.conf === '✎ 내가 고침' && e1.send && /선원들/.test(e1.loc), JSON.stringify(e1).slice(0, 200));
   const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('#spkSend')]); const txt = await pg.evaluate(() => window.__lastSpkSend);
   ok('보내기 파일(milalwv-speakers-날짜.json, schema MILALWV-SPEAKERS-1)', /^milalwv-speakers-\d{4}-\d{2}-\d{2}\.json$/.test(dl.suggestedFilename()) && /MILALWV-SPEAKERS-1/.test(txt) && /"32"/.test(txt), dl.suggestedFilename());
   await pg.evaluate(() => document.getElementById('sheetRoot').innerHTML = '');
   // 공용 자료(cur)가 있으면 모두에게 '확인됨'
   const cu = await pg.evaluate(async () => { localStorage.removeItem('milal-spk-edits'); const L = JSON.parse(window.__lastSpkSend).books['32']; SPK.cur = { 32: L }; render(); await new Promise(r => setTimeout(r, 200)); return { who: document.querySelector('.spkt:nth-child(3) .spkwho b').textContent, conf: document.querySelector('.spkt:nth-child(3) .spkwho i').textContent }; });
-  ok('공용 자료에 들어간 차례는 누구에게나 "확인됨"', cu.who === '선원들' && cu.conf === '확인됨', JSON.stringify(cu));
+  ok('공용 자료에 들어간 차례는 누구에게나 "확인됨"', cu.who === '선원들' && cu.conf === '✓ 확인됨', JSON.stringify(cu));
   await pg.screenshot({ path: OUT + 'spk_test.png', fullPage: true });
   ok('페이지 오류 없음', errs.length === 0, errs.join(' | '));
   console.log(R.join('\n')); console.log(`\n${R.filter(x => x.startsWith('PASS')).length}/${R.length} PASS`); await br.close(); })();

@@ -45,7 +45,7 @@ const { chromium, devices } = require('playwright'); const OUT = (process.argv[2
   // 후보 수: 열왕기상 22장(이야기) — 서술 공식(즉위 공식 22:42) 후보가 있고, 해설·침묵 등은 숫자 또는 0
   await pg.click('.bnav [data-nav="research"]'); await at(11, 22); await pg.click('[data-rtside="story"]'); await W(100); await pg.waitForFunction(() => [...document.querySelectorAll('[data-rtcnt]')].every(e => !/…/.test(e.textContent)), null, { timeout: 20000 });
   const cn = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-rtcnt]')].map(e => [e.dataset.rtcnt, e.textContent + (e.classList.contains('zero') ? '(0)' : '')])));
-  ok('도구 옆 후보 수(왕상 22장): 서술 공식 후보 ≥1, 앱으로 찾기 있는 도구마다 숫자', /후보 [1-9]/.test(cn.narr) && Object.values(cn).every(v => /후보 \d+/.test(v)), JSON.stringify(cn));
+  ok('도구 옆 관련 낱말 수(왕상 22장): 서술 공식 ≥1곳, 앱으로 찾기 있는 도구마다 "관련 낱말 N곳"', /관련 낱말 [1-9]\d*곳/.test(cn.narr) && Object.values(cn).every(v => /관련 낱말 \d+곳/.test(v)), JSON.stringify(cn));
   await pg.click('.rtrow[data-rtk="narr"] summary'); await W(100); const n1 = await pg.evaluate(() => document.querySelector('[data-rtn="narr:1"]').textContent);
   await pg.click('[data-rtapp="narr:1"]'); await pg.waitForFunction(() => view.st.qres && !view.st.qres.loading, null, { timeout: 30000 }); await W(300);
   const qq = await pg.evaluate(() => ({ n: view.st.qres.hits.size, refs: [...view.st.qres.hits.keys()].map(v => sRef(v)), btn: (document.querySelector('[data-qmemo]') || {}).textContent }));

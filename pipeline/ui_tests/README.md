@@ -17,6 +17,7 @@
 - `node pipeline/ui_tests/ux_preview.js <스크린샷 폴더>` — 새 화면(index.html 기본, 지시 10) 30건 · 나머지 시험은 옛 화면(index.html?ux=0): 구조 기본/전문 보기·연구 시작 화면이 기존 기능에 연결, 운영 index.html 변화 없음
 - `node pipeline/ui_tests/query_cards.js <스크린샷 폴더>` — 쉬운 검색(조건 카드) 19건: 카드 실행 = 같은 식 엔진 실행, 예시 식 왕복 뜻 보존, 다른 낱말 # 자동, 고급 검색 오가기, 욥기 구간, 본문에서 검색 시작·돌아오기, 장면 도구 뺀 곳 설명
 - `node pipeline/ui_tests/study_nb.js <스크린샷 폴더>` — 본문 연구 노트 26건: 도구 문구(찾은 규칙·판단·뺀 곳), 비교 요약 사실/판단, 연구 만들기·메모 자동 모음·담기·칸 저장·제목 바꾸면 표시도·Markdown(설교 준비용)·백업 병합·지우기, 띠·휴대전화 노트 창·PC 옆 노트, 장르 표·질문 카드 실제 결과
+- `node pipeline/ui_tests/review_1205.js` — 사용자 경험 평가 반영(관련 낱말 표시·욥기 단추·전환 이름·확인됨 구별·신약 보기·백업 알림) 11건
 - `node pipeline/ui_tests/read_tools.js <폴더>` — 읽는 도구 23가지(책머리 한 벌·장르·사 1:2–3·후보 수·도구로 적기) 21건
 - `node pipeline/ui_tests/research_tabs.js <스크린샷 폴더>` — 연구 첫 화면 세 탭(흐름 관찰·낱말·문법 찾기·지도에서 보기)·그림 칸·자유 시작·지도 16건
 - `node pipeline/ui_tests/verse_range.js <스크린샷 폴더>` — 장:절 범위 10건(절까지 정하기, 장 넘는 절 범위, 도구·검색·워커·보관 범위)

@@ -6,7 +6,7 @@ const { chromium, devices } = require('playwright'); const OUT = (process.argv[2
   await pg.evaluate(async () => { await loadBook(32); setRange({ b: 32, c1: 1, c2: 1 }); view.st.wide = false; render(); }); await pg.click('.bnav [data-nav="research"]'); await W(400);
   // 1. 문구
   const st = await pg.evaluate(() => ({ flow: [...document.querySelectorAll('.rtile[data-rstart^="tool:"] small')].map(x => x.textContent).slice(1), nb: (document.querySelector('.nbstart') || {}).textContent, guide: (document.querySelector('.nbguide .label') || {}).textContent, gq: document.querySelectorAll('.nbguide .nbq').length }));
-  ok('흐름 도구 짧은 풀이(2026-11-27): 누가 말하나 · 때·곳의 단서 · 서술 흐름의 변화 · 등장인물', st.flow.join('|') === '누가 말하나|때·곳의 단서|서술 흐름의 변화|등장인물', st.flow.join('|'));
+  ok('흐름 도구 짧은 풀이(2026-11-27): 누가 말하나 · 때·곳의 단서 · 문장 꼴의 변화 · 등장인물', st.flow.join('|') === '누가 말하나|때·곳의 단서|문장 꼴의 변화|등장인물', st.flow.join('|'));
   ok('연구 첫 화면: 본문 연구 노트 입구 (흐름 관찰 탭에는 중복되던 "무엇을 관찰해 볼까요?" 단락 없음)', /본문 연구 노트/.test(st.nb) && st.gq === 0, JSON.stringify(st));
   const tool = async t => pg.evaluate(async t => { const S = view.st; S.mode = 'tool'; S.tool = t; S.sub = ''; S.rmode = 'tool'; render(); await new Promise(r => setTimeout(r, 200)); return (document.querySelector('#sToolRes') || {}).textContent || ''; }, t);
   await pg.evaluate(async () => { await loadBook(1); setRange({ b: 1, c1: 18, c2: 22 }); });
