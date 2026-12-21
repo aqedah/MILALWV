@@ -28,6 +28,7 @@ function qWrapRange(text){ const sp=stSpans(); if(!sp) return text; const vNote=
   return vNote+`book book=${SD.BK[b-1]}\n`+(full?ind(text):`  chapter chapter=${hc.join("|")}\n`+ind(ind(text))); }
 /* 준비된 검색식 */
 const Q_RECIPES={
+  impvki:"verse\n  c1:clause\n    word vt=impv\n  <: c2:clause\n    =: word lex=KJ\n",
   "전환a":"clause typ=NmCl|AjCl domain=N\n",
   "전환b":"clause typ=XQtl|WXQt|xQtX|xQt0|WxQ0|WxQX|ZQt0|ZQtX domain=N\n",
   "전환c":"clause typ=Ptcp domain=N\n",
@@ -166,10 +167,13 @@ function renderQuery(){ const S=view.st; if(window.UX2&&S.qui!=="adv"&&window.qc
     h+=`${hasRes?qChangedNote():""}<div class="row"><button class="btn" id="qRun" style="flex:1">${hasRes?"다시 찾기":"찾기"}</button>${hasRes&&S.qEdit&&!ADV?`<button class="btn ghost small" id="qEditOff">고치기 닫기</button>`:""}<button class="btn ghost small" id="qSave" title="이 검색식을 이름 붙여 보관">보관</button><button class="btn ghost small" id="qSaved">보관함 ${qSavedList().length}</button></div></section>`; }
   if(R) h+=qResultsHTML(R);
   return h; }
+function qVerseText(t){ t=t||""; return /^clause\s*\n/.test(t)&&(t.match(/\bword\b/g)||[]).length>1?t.replace(/^clause/,"verse"):""; }
 function qResultsHTML(R){ const S=view.st; let h=`<section class="sec" id="qResults">`; if(R.err) h+=`<p class="${R.loading?"lead":"qerr"}">${esc(R.err)}${R.loading&&R.seq!=null?` <button class="btn small ghost" id="qCancel">취소</button>`:""}</p>${R.conflict?qConflictHTML(R.conflict):""}`; else {
       const cnt=R.limitHit?`<b>${R.n.toLocaleString()}건 이상</b> (처음 20,000건까지만 세었습니다 — 전체 건수가 아닙니다)`:R.stepsHit?`<b>${R.n.toLocaleString()}건까지 찾고 중단</b> (계산이 너무 커서 끝까지 보지 못했습니다 — 범위를 좁히거나 조건을 더 넣으세요)`:`<b>${R.n.toLocaleString()}건</b>`;
       h+=`<p class="lead"><b>${esc(R.range||stRangeLabel())}</b>에서 ${cnt}, ${R.hits.size.toLocaleString()}절 · ${R.ms}ms${R.prev&&R.prev.n!=null&&R.prev.text!==R.text?` · <span class="qdelta">바로 전 조건은 ${R.prev.n.toLocaleString()}건</span>`:""}</p>${distBars(R.hits,stSpans())}`;
       if(R.n===0) h+=qDiagHTML(R);
+      /* 2026-12-22: 한 문장(BHSA clause) 안에는 없어도 한 성경 절 안에는 함께 있을 수 있다. 절 자체에 건 조건(종류·누구의 말)은 verse로 옮길 수 없으므로 그때는 권하지 않는다 */
+      if(R.n===0&&window.UX2&&S.qui!=="adv"&&qVerseText(R.text)) h+=`<div class="srcnote qversebox"><span>두 낱말이 <b>한 문장 안</b>에는 없어도 <b>성경의 한 절 안</b>에는 함께 있을 수 있습니다. <button class="btn small" data-qverse="1">한 성경 절 안에서 찾아보기</button></span></div>`;
       h+=qStepsHTML();
       if(window.UX2&&R.hits.size) h+=`<div class="seg sseg qview" style="margin:6px 0">${[["list","절 목록"],["tally","맞은 낱말 모아 보기"]].map(([k,n])=>`<button aria-checked="${(S.qview||"list")===k}" data-qview="${k}">${n}</button>`).join("")}</div>`;
       h+=window.UX2&&S.qview==="tally"&&window.qTallyHTML?qTallyHTML(R):qHitList(R,S.more);
@@ -184,31 +188,16 @@ function qStepsHTML(){ const S=view.st, steps=Q_STEPS[S.qkey], R=S.qres; if(!ste
   /* 지금 실행된 식이 이 예시의 단계 가운데 하나와 같을 때만(조건을 크게 바꿨거나 다른 식을 실행했으면 안내를 내린다) */
   if(!steps.some(st=>{ if(!st.text) return false; const P=qParse(st.text); return !P.err&&qCanon(P)===R.canon; })) return "";
   return `<div class="qsteps"><span class="label">다음 단계 — 조건을 바꿔 보기 <small>(${cur+1}/${steps.length})</small></span><div class="qstepbar">${steps.map((st,i)=>`<button class="qstep${i===cur?" on":i<cur?" done":""}" data-qstep="${i}">${i+1}. ${esc(st.n)}</button>`).join("")}</div><p class="lead" style="margin:4px 0 0">${esc(steps[cur].say)}${steps[cur].text&&S.qres&&S.qres.prev&&S.qres.prev.n!=null&&S.qres.prev.text!==S.qres.text?` — 결과 ${S.qres.prev.n.toLocaleString()}건 → ${S.qres.n.toLocaleString()}건`:""}</p>${steps[cur].text?`<pre class="qsrc qmini" dir="ltr">${esc(steps[cur].text.trim())}</pre>`:""}</div>`; }
-/* 결과 목록: 절마다 원문(일치 낱말 강조) + '맞은 자리' + '메모' */
+/* 결과 목록: 절마다 원문(일치 낱말 강조) + '메모'. '맞은 자리(왜 찾혔나)' 단추는 2026-12-22 목사님 뜻으로 뺌 */
 function qHitList(R,more){ const hits=R.hits; const vs=[...hits.keys()].sort((a,b)=>a-b); if(!vs.length) return `<p class="lead">찾은 곳이 없습니다. 조건을 줄이거나 범위를 넓혀 보세요.</p>`;
   const lim=30*(more||1);
   let h=`<div class="shits">`+vs.slice(0,lim).map(vi=>{ const H=sHeb(vi), set=hits.get(vi);
     const heb=H.map((t,j)=>{ const wi=SD.V[vi][5]+j; return set.has(wi)?`<mark>${esc(t.trimEnd())}</mark>${t.endsWith(" ")?" ":""}`:esc(t); }).join("");
     const words=[...set].map(wi=>{ const j=wi-SD.V[vi][5]; return `${esc(sHan(vi)[j])}`; }).join(", ");
-    return `<div class="qhit"><button class="shit" data-svi="${vi}" data-swj="${[...set][0]}"><small>${esc(sRef(vi))}${words?` · ${words}`:""}</small><span class="heb">${heb}</span><span class="kr">${esc(krvText(vi))}</span></button><div class="qhitb"><button class="btn small ghost" data-qwhy="${vi}" title="이 절이 결과에 든 까닭 — 조건마다 본문의 어느 말이 맞았는지">왜 찾혔나</button><button class="btn small ghost" data-qmemo="${vi}">${view.st.rtFrom&&view.st.rtTool?esc(rtToolAs(view.st.rtTool))+" 적기":window.nbActive&&nbActive()?"노트에 담기":"메모"}</button></div><div class="qwhy" id="qwhy-${vi}" hidden></div></div>`; }).join("")+`</div>`;
+    return `<div class="qhit"><button class="shit" data-svi="${vi}" data-swj="${[...set][0]}"><small>${esc(sRef(vi))}${words?` · ${words}`:""}</small><span class="heb">${heb}</span><span class="kr">${esc(krvText(vi))}</span></button><div class="qhitb"><button class="btn small ghost" data-qmemo="${vi}">${view.st.rtFrom&&view.st.rtTool?esc(rtToolAs(view.st.rtTool))+" 적기":window.nbActive&&nbActive()?"노트에 담기":"메모"}</button></div></div>`; }).join("")+`</div>`;
   if(vs.length>lim) h+=`<button class="morebtn" data-smore="1">${vs.length-lim}절 더 보기 ▾</button>`; return h; }
-/* 맞은 자리: 이 절에 걸린 묶음(튜플)마다 조건 → 실제로 맞은 본문 */
 /* 조건 하나를 쉬운 말로: 자료가 판정한 범위만 말한다(조건 없는 단위는 '아무 절'처럼) */
 function qNodeKo(nd){ const b=qFromParse(nd,null); b.ch=[]; const t=qSay(b).replace(/<[^>]+>/g,""); return t; }
-const Q_OPK={"<":"앞의 표현보다 뒤에 나타남","<:":"앞의 표현 바로 뒤에 나타남","=:":"맨 앞에 나타남",":=":"맨 끝에 나타남","::":"같은 자리에서 시작과 끝","==":"같은 범위","&&":"겹침","##":"겹치지 않음","[[":"안에 품음","]]":"안에 있음",">":"앞의 표현보다 앞에 나타남",":>":"앞의 표현 바로 앞에 나타남","=":"같은 것","#":"다른 것"};
-function qWhyHTML(R,vi){ const order=R.order; const e=R.why&&R.why.get(vi); if(!e) return `<p class="lead">이 절의 근거를 찾지 못했습니다.</p>`;
-  const condTxt=nd=>nd.conds.length?nd.conds.map(c=>`${c.f}${c.o||"="}${Array.isArray(c.v)?c.v.join("|"):c.v}`).join(" "):"(조건 없음)";
-  const txt=(T,id)=>{ const ws=[...qWords(T,id)]; const t=ws.slice(0,8).map(w=>wHeb(w)).join("").trim(); return (ws.length>8?t+" …":t)||"—"; };   /* 접두어 뒤 공백은 원문 trailer 를 따른다 */
-  const rows=e.t.map((tup,i)=>`<div class="qwhyt">${e.t.length>1?`<b>맞은 곳 ${i+1}</b>`:""}${order.map((nd,k)=>{ const a=tup[k]; const rel=nd.op?` <em>— ${esc(Q_OPK[nd.op]||nd.op)}</em>`:""; return `<div class="qwhyr" style="padding-left:${(nd.ind||0)*6+4}px"><span class="qwhyc">${esc(qNodeKo(nd))}${rel}</span> → <span class="heb">${esc(txt(...a))}</span></div>`; }).join("")}</div>`).join("");
-  /* 2026-12-21: '맞은 자리' → '왜 찾혔나'. 카드가 저절로 붙이는 '서로 다른 낱말'(#) 관계는 감추고, w1·w2 이름은 ①②로 */
-  const nm=x=>{ const m=/^w(\d+)$/.exec(x); return m?"낱말 "+("①②③④⑤⑥⑦⑧⑨"[+m[1]-1]||m[1]):x; };
-  /* 이름 붙인 관계 'a op b'(Text-Fabric): a < b 는 a가 b보다 앞. 전 판은 '앞의 표현보다 뒤에'를 그대로 붙여 방향이 거꾸로 읽혔다 */
-  const RELK={"<":"보다 앞에 나옴","<:":" 바로 앞에 나옴",">":"보다 뒤에 나옴",":>":" 바로 뒤에 나옴","=":"와 같은 것","#":"와 다른 것","==":"와 같은 범위","&&":"와 겹침","##":"와 겹치지 않음","[[":"을 안에 품음","]]":" 안에 있음","=:":"와 같은 자리에서 시작",":=":"와 같은 자리에서 끝남","::":"와 같은 자리에서 시작하고 끝남"};
-  const RL=R.P&&R.P.rels?R.P.rels.filter(r=>!(r.op==="#"&&view.st.qui!=="adv")):[];
-  const rels=RL.length?`<p class="lead">낱말 사이의 조건: ${esc(RL.map(r=>`${nm(r.a)}이 ${nm(r.b)}${RELK[r.op]||" "+r.op}`).join(", "))}</p>`:"";
-  const cnt=`이 절이 결과에 든 까닭입니다${e.n>1?` — 조건이 맞은 곳이 <b>${e.n}</b>군데${e.t.length<e.n?`(그 가운데 ${e.t.length}군데를 보입니다)`:""}`:""}${R.status==="limit"?" (상한 20,000건 안에서 센 것 — 실제는 더 있을 수 있음)":R.status==="steps"?" (계산이 중단되어 실제는 더 있을 수 있음)":""}.`;
-  const look=qResearchHints(R.P)[0]||"";
-  return `<p class="lead" style="margin:0 0 4px">${cnt} 각 줄은 <b>내가 건 조건 → 그 조건에 맞은 본문의 말</b>입니다.</p>${rows}${rels}<p class="lead qlook"><b>본문에서 살펴볼 것</b> ${esc(look)}</p><details class="qcode"><summary>자료 코드로 보기</summary>${e.t.map((tup,i)=>`<div class="qwhyt"><b>맞은 곳 ${i+1}</b>${order.map((nd,k)=>`<div class="qwhyr" style="padding-left:${(nd.ind||0)*6+4}px"><code>${esc(QT_K[nd.t])} ${esc(condTxt(nd))}${nd.op?" "+esc(nd.op):""}</code> → <code>${esc(tup[k][0])}#${esc(String(tup[k][1]))}</code></div>`).join("")}</div>`).join("")}<pre class="qsrc qmini" dir="ltr">${esc((R.text||"").trim())}</pre></details>`; }
 function qIntro(){ return `<details class="qintro"${view.st.qIntroSeen?"":" open"}><summary>이 기능은 무엇인가요?</summary>
   <p>낱말 하나가 아니라 <b>문장의 모양</b>으로 원문을 찾는 기능입니다. 예를 들어 '여호와가 주어인 문장', '보라(힌네) 뒤에 분사가 오는 문장', '이야기 중간에 끼어든 설명 문장'처럼 찾습니다.</p>
   <p>히브리어 성경(BHSA)은 모든 낱말이 <b>구</b>(낱말 묶음: 주어, 목적어, 서술어…) 안에 있고, 구는 <b>절(클로즈)</b>(동사 하나를 중심으로 한 작은 문장) 안에 있습니다. 그래서 '이 절 안에 이런 구가 있고, 그 안에 이런 낱말이 있다'는 식으로 조건을 겹쳐 넣습니다.</p>
@@ -216,7 +205,7 @@ function qIntro(){ return `<details class="qintro"${view.st.qIntroSeen?"":" open
   <p>처음이라면 아래 <b>예시로 시작하기</b>나, '도구' 결과의 <b>검색식으로 비슷하게 찾아보기</b>에서 출발해 조건을 하나씩 바꿔 보세요. 낱말 하나만 찾을 때는 '낱말'이 더 쉽습니다.</p></details>`; }
 const QF_K={sp:SP_K,vs:VS_K,vt:VT_K,ps:{p1:"1인칭",p2:"2인칭",p3:"3인칭"},gn:{m:"남성",f:"여성",c:"공성"},nu:{sg:"단수",pl:"복수",du:"쌍수"},domain:{N:"서술",Q:"인물의 말",D:"율법·시 등"},function:FN_K};
 function qJosa(w,a,b){ const c=(w||"").replace(/<[^>]+>/g,"").trim().slice(-1).charCodeAt(0); return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28>0?a:b; }
-function qSay(b){ const part=(f,v)=>v.split("|").map(x=>{ if(f==="lex"){ const i=SD.lexByKey[x]; return i?`'${lexGloss(i[0])}'`:x; } if(f==="typ"&&b.t==="clause") return TY_FAM(x)||x; if(f==="typ") return PTY_K[x]||x; if(f==="book"){ const k=SD.BK.indexOf(x); return k>=0?PLAN.full[k]:x; } return (QF_K[f]&&QF_K[f][x])||x; }).join(" 또는 ");
+function qSay(b){ const part=(f,v)=>v.split("|").map(x=>{ if(f==="lex"){ const i=SD.lexByKey[x]; return i?`${SD.L[i[0]][6]?SD.L[i[0]][6]+" ":""}'${lexGloss(i[0])}'`:x; } if(f==="typ"&&b.t==="clause") return TY_FAM(x)||x; if(f==="typ") return PTY_K[x]||x; if(f==="book"){ const k=SD.BK.indexOf(x); return k>=0?PLAN.full[k]:x; } return (QF_K[f]&&QF_K[f][x])||x; }).join(" 또는 ");
   const conds=Object.entries(b.c).filter(([,v])=>v).map(([f,v])=>f==="lex"?`사전형 ${part(f,v)}`:f==="chapter"?`${v}장`:f==="verse"?`${v}절`:part(f,v)).concat(b.x.map(x=>{ const m=x.match(/^([a-z_0-9]+)#(.+)$/); if(m&&QF_K[m[1]]){ const w=m[2].split("|").map(v=>QF_K[m[1]][v]||v).join("·"); return w+qJosa(w,"이","가")+" 아닌"; } return x; }));
   const me=conds.length?`${esc(conds.join("·"))}인 <b>${QT_K[b.t]}</b>`:`<b>${QT_K[b.t]}</b>`;
   if(!b.ch.length) return me;
@@ -245,13 +234,13 @@ function bindQuery(m){ const S=view.st; const rr=()=>{ const y=scrollY; render()
   const eo=m.querySelector("#qEditOff"); if(eo) eo.onclick=()=>{ S.qEdit=false; rr(); };
   m.querySelectorAll("[data-qrerun]").forEach(b=>b.onclick=()=>{ const t=document.getElementById("qText"); if(t) S.qt=t.value; qExec(); S.qEdit=false; render(); document.getElementById("qResults")?.scrollIntoView({block:"start"}); });
   m.querySelectorAll("[data-qstep]").forEach(b=>b.onclick=()=>{ const steps=Q_STEPS[S.qkey]; const i=+b.dataset.qstep, st=steps[i]; S.qstep=i; if(st.text){ S.qt=st.text; const P=qParse(st.text); if(!P.err) S.qb=qFromParse(P.root,P); qExec(); render(); document.querySelector(".qsteps")?.scrollIntoView({block:"start"}); } else { rr(); document.querySelector(".shits")?.scrollIntoView({block:"start"}); } });
-  m.querySelectorAll("[data-qwhy]").forEach(b=>b.onclick=()=>{ const vi=+b.dataset.qwhy, box=document.getElementById("qwhy-"+vi); if(!box) return; if(box.hidden){ box.innerHTML=qWhyHTML(S.qres,vi); box.hidden=false; b.textContent="닫기"; } else { box.hidden=true; b.textContent="왜 찾혔나"; } });
   /* 2026-11-27: 결과 하나를 메모할 때 어떤 검색으로 찾았는지(조건·맞은 낱말·범위)를 관찰 칸에 미리 채운다 — 근거를 다시 따라갈 수 있게 */
   m.querySelectorAll("[data-qmemo]").forEach(b=>b.onclick=()=>{ if(!window.openAnnotEditor) return; const vi=+b.dataset.qmemo, R=S.qres, set=R&&R.hits&&R.hits.get(vi);
-    const say=(S.qui==="card"&&S.qc?qcSay(S.qc):qSayAll(S.qb||qNew("clause"))).replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim();
+    const say=(window.UX2&&S.qui!=="adv"&&S.qc?qcSay(S.qc):qSayAll(S.qb||qNew("clause"))).replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim();
     const words=set?[...set].map(wi=>SD.L[SD.wl[wi]][0]+(sHan(vi)[wi-SD.V[vi][5]]?"("+sHan(vi)[wi-SD.V[vi][5]]+")":"")).join(", "):"";
     const obs=`[검색으로 찾음${S.rtFrom?" · "+S.rtFrom:""}] ${say}${words?` · 맞은 낱말: ${words}`:""}${R&&R.range?` · 범위 ${R.range}`:""}\n`;
     const anchor=anchorVerse(vi); openAnnotEditor("verse",vi,{_new:true,anchor,key:anKey("verse",anchor),tags:(S.rtFrom&&S.rtTool?[S.rtTool.n]:[]).concat(["검색 근거"]).concat(window.nbActiveTag&&nbActiveTag()?[nbActiveTag()]:[]),observation:obs}); });
+  m.querySelectorAll("[data-qverse]").forEach(b=>b.onclick=()=>{ const t=qVerseText(S.qres&&S.qres.text), P=qParse(t); if(!t||P.err) return; S.qui="adv"; S.qMode="text"; S.qt=t; S.qb=qFromParse(P.root,P); S.qkey=null; S.qEdit=true; qExec(); render(); document.getElementById("qResults")?.scrollIntoView({block:"start"}); });
   const qn=m.querySelector("#qNote"); if(qn) qn.onclick=qNoteForSearch; const qs2=m.querySelector("#qSave2"); if(qs2) qs2.onclick=()=>qSaveCurrent();
   m.querySelectorAll("[data-smore]").forEach(b=>b.onclick=()=>{ S.more=(S.more||1)+1; rr(); });
   const qs=m.querySelector("#qSave"); if(qs) qs.onclick=()=>{ if(S.qMode==="text"){ const ta=document.getElementById("qText"); if(ta) S.qt=ta.value; } qSaveCurrent(); };
@@ -267,7 +256,7 @@ function bindQuery(m){ const S=view.st; const rr=()=>{ const y=scrollY; render()
   m.querySelectorAll("[data-qin]").forEach(x=>x.onclick=()=>{ const b=qAt(x.dataset.qin); const nt=b.t==="clause"||b.t==="phrase"?(b.ch.length&&b.ch[b.ch.length-1].t==="phrase"?"phrase":"word"):b.t==="sentence"?"clause":b.t==="verse"?"clause":QT_ORDER[QT_ORDER.indexOf(b.t)+1]; const n=qNew(b.t==="phrase"?"word":nt); b.ch.push(n); rr(); });
   m.querySelectorAll("[data-qlexx]").forEach(x=>x.onclick=e=>{ e.preventDefault(); delete qAt(x.dataset.qlexx).c.lex; rr(); });
   m.querySelectorAll("[data-qlexq]").forEach(inp=>inp.oninput=()=>{ const path=inp.dataset.qlexq, box=document.getElementById("qsug-"+path); const L=lexSuggest(inp.value).slice(0,8);
-    box.innerHTML=L.map(li=>`<button data-qpick="${li}"><span class="heb">${esc(SD.L[li][0])}</span> ${esc(lexGloss(li))} <small>${SD.L[li][7]}</small></button>`).join("");
+    box.innerHTML=L.map(li=>`<button data-qpick="${li}"><span class="heb">${esc(SD.L[li][0])}</span> <b>${esc(SD.L[li][6]||"")}</b> ${esc(lexGloss(li))} <small>${SD.L[li][7].toLocaleString()}번</small></button>`).join("");
     box.querySelectorAll("[data-qpick]").forEach(b=>b.onclick=e=>{ e.preventDefault(); qAt(path).c.lex=SD.L[+b.dataset.qpick][1]; rr(); }); });
   const run=document.getElementById("qRun"); if(run) run.onclick=()=>{ const t=document.getElementById("qText"); if(t) S.qt=t.value; if(S.qEdit!==undefined&&S.qkey!=="__custom"&&!S.qEdit&&S.qres&&S.qres.text&&S.qMode!=="text"){ /* 결과 화면의 '다시 찾기': 지금 상자 상태로 */ } run.textContent="찾는 중…"; setTimeout(()=>{ qExec(); S.qEdit=false; render(); document.getElementById("qResults")?.scrollIntoView({block:"start"}); },30); };
   const tx=document.getElementById("qText"); if(tx) tx.oninput=()=>{ S.qt=tx.value; };
@@ -323,7 +312,7 @@ function qSavedMarkdown(L){ const d=t=>new Date(t).toLocaleDateString("ko-KR"); 
 function qOpenSaved(){ const L=qSavedList(); const d=t=>new Date(t).toLocaleDateString("ko-KR");
   sheet(`검색식 보관함 · ${L.length}`,L.length?`<p class="lead">누르면 그 범위로 가서 바로 찾습니다. 본문 연구 기록(기록 탭)과는 따로 보관됩니다.</p><div class="snlist">${L.map(q=>`<div class="snitem"><button class="snjump" data-qsrun="${q.id}"><b>${esc(q.name)}</b><small>${esc(qRangeLabel(q))}${q.v>=2?"":" · 옛 기록(범위 표기 전)"} · ${d(q.t)}</small><span class="snm" style="direction:ltr;font-family:var(--f-mono,monospace);white-space:pre-wrap;font-size:12px">${esc(q.text.split("\n").slice(0,3).join("\n"))}${q.text.split("\n").length>3?"\n…":""}</span></button><button class="sndel" data-qscopy="${q.id}" aria-label="복사" title="Markdown 복사">⧉</button><button class="sndel" data-qsdel="${q.id}" aria-label="지우기">✕</button></div>`).join("")}</div><div class="row" style="margin-top:8px"><button class="btn small ghost" id="qsAllMd">전부 Markdown 으로 복사</button></div>`:`<p class="lead">아직 보관한 검색식이 없습니다. 검색식을 만들고 '보관'을 누르세요.</p>`);
   const root=document.getElementById("sheetRoot"), S=view.st;
-  root.querySelectorAll("[data-qsrun]").forEach(b=>b.onclick=()=>{ const q=L.find(x=>x.id===b.dataset.qsrun); if(!q) return; root.innerHTML=""; qApplyRange(q); S.mode="query"; S.qMode="text"; S.qt=q.text; S.qres=null; S.qkey=null; S.qstep=0; S.qEdit=false; render(); qExec(); render(); scrollTo({top:0}); });
+  root.querySelectorAll("[data-qsrun]").forEach(b=>b.onclick=()=>{ const q=L.find(x=>x.id===b.dataset.qsrun); if(!q) return; root.innerHTML=""; S.rtFrom=null; S.rtTool=null; qApplyRange(q); S.mode="query"; S.qMode="text"; S.qt=q.text; S.qres=null; S.qkey=null; S.qstep=0; S.qEdit=false; render(); qExec(); render(); scrollTo({top:0}); });
   root.querySelectorAll("[data-qsdel]").forEach(b=>b.onclick=()=>{ if(!confirm("이 검색식을 보관함에서 지울까요?")) return; qSavedSet(L.filter(x=>x.id!==b.dataset.qsdel)); qOpenSaved(); render(); });
   const copy=(txt,msg)=>{ if(navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>toast(msg),()=>toast("복사하지 못했습니다.")); else toast("이 브라우저는 복사를 지원하지 않습니다."); window.__lastQsCopy=txt; };
   root.querySelectorAll("[data-qscopy]").forEach(b=>b.onclick=()=>{ const q=L.find(x=>x.id===b.dataset.qscopy); if(q) copy(qSavedMarkdown([q]),"Markdown 으로 복사했습니다."); });

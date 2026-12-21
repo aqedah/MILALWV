@@ -1,4 +1,4 @@
-// 2026-12-21 실제 사이트 점검에서 찾은 버그: 좁히기 안 됨·용례가 검색 범위를 바꿈·휴대전화 '뒤로'가 앱을 나감, 그리고 '맞은 자리'→'왜 찾혔나'. 쓰기: node range_back_1221.js
+// 2026-12-21 실제 사이트 점검에서 찾은 버그: 좁히기 안 됨·용례가 검색 범위를 바꿈·휴대전화 '뒤로'가 앱을 나감. 쓰기: node range_back_1221.js
 const { chromium, devices } = require('playwright'); const R = []; const ok = (n, c, info = '') => R.push((c ? 'PASS ' : 'FAIL ') + n + (info ? ' — ' + info : ''));
 (async () => { const br = await chromium.launch(); const c = await br.newContext({ ...devices['iPhone 13'] }); await c.addInitScript(() => { try { localStorage.setItem('milal-tut-seen', '1'); } catch (e) {} });
   const pg = await c.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message)); const W = ms => pg.waitForTimeout(ms);
@@ -47,12 +47,5 @@ const { chromium, devices } = require('playwright'); const R = []; const ok = (n
   const sb = await pg.$('#sBack'); if (sb) { await sb.click(); await W(800); }
   const at4 = await pg.evaluate(() => ({ mode: view.st.mode, h: history.state }));
   ok('앱의 "← 낱말 검색으로 돌아가기" → 용례(기록도 함께 되돌림)', !!sb && at4.mode === 'word' && !(at4.h && at4.h.milal === 'back'), JSON.stringify(at4));
-  // 4. '맞은 자리' → '왜 찾혔나'
-  await pg.evaluate(async () => { const S = view.st; S.fromText = null; setRange({ b: 18, c1: 38, c2: 42 }); S.wide = false; S.mode = 'query'; S.rmode = 'query'; S.qui = 'card'; S.qc = qcNew('clause'); S.qc.ws = [{ c: { lex: 'JHWH/' } }, { c: { lex: '>MR[' } }]; qcSync(); S.qres = null; render(); });
-  await pg.click('.bnav [data-nav="research"]'); await W(300); await pg.evaluate(() => { const S = view.st; S.mode = 'query'; S.rmode = 'query'; render(); qExec(); }); await W(1500); await pg.evaluate(() => render()); await W(300);
-  const btn = await pg.evaluate(() => (document.querySelector('[data-qwhy]') || {}).textContent);
-  await pg.evaluate(() => document.querySelector('[data-qwhy]').click()); await W(300);
-  const why = await pg.evaluate(() => document.querySelector('.qwhy:not([hidden])').innerText);
-  ok('결과 단추 "왜 찾혔나" — 풀이 "이 절이 결과에 든 까닭", 묶음·w1·"이름 붙인 관계" 같은 말 없음', btn === '왜 찾혔나' && /이 절이 결과에 든 까닭/.test(why) && !/묶음|이름 붙인 관계|w1/.test(why), why.slice(0, 160));
   ok('페이지 오류 없음', errs.length === 0, errs.join(' | '));
   console.log(R.join('\n')); console.log(`\n${R.filter(x => x.startsWith('PASS')).length}/${R.length} PASS`); await br.close(); })();

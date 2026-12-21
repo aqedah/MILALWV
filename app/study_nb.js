@@ -65,7 +65,7 @@ function nbGuideHTML(b,c,lim,label){ const g=nbGenre(b,c), Q=NB_Q[g]||[]; return
 function nbActLabel(a){ return a.tool?(R_FLOW.find(x=>x[0]===a.tool)||ST_TOOLS.find(x=>x[0]===a.tool)||[,a.tool])[1]:a.qc?"조건 카드로 찾기":a.mode==="word"?"낱말의 다른 용례":a.mode==="compare"?"두 본문 비교":"본문 읽기"; }
 /* 질문 단추 → 도구를 그 범위로 연다(노트가 있으면 노트의 첫 범위, 없으면 지금 범위) */
 function nbGo(key){ const [g,i]=key.split("|"), a=(NB_Q[g]||[])[+i]; if(!a) return; const act=a[1], S=view.st, s=S.mode==="study"&&S.nbView?nbGet(S.nbView):null, r=s&&s.ranges&&s.ranges[0];
-  const go=()=>{ if(r){ S.wide=false; setRange({b:r.b,c1:r.c1,c2:r.c2}); }
+  const go=()=>{ if(r){ S.wide=false; setRange({b:r.b,c1:r.c1,c2:r.c2},{user:1}); }
     if(act.tool){ S.mode="tool"; S.tool=act.tool; S.sub=""; S.godv=null; }
     else if(act.qc){ S.qc=JSON.parse(JSON.stringify(act.qc)); qcSync(); S.qui="card"; S.qres=null; S.qkey=null; S.mode="query"; qExec(); }
     else if(act.mode==="word"){ S.mode="word"; S.lex=null; S.q=""; }
@@ -81,7 +81,7 @@ function nbToolsHTML(r){ if(!window.rtGenres) return nbGuideHTML(r.b,r.c1,9,r.q)
     <div class="rtchips"><b class="rtcg">도구</b>${(story?RT_STORY.filter(t=>rec.has(t.k)).slice(0,0):[]).join("")}${story?`<button class="rtchip" data-nbrt="story:"><span>${RT_STORY.length}</span>이야기를 읽는 도구</button>`:""}${L.filter(t=>!story||!RT_STORY.some(x=>x.k===t.k)).map(t=>`<button class="rtchip" data-nbrt="${RT_STORY.some(x=>x.k===t.k)?"story":"talk"}:${t.k}"><span>${esc(t.s)}</span>${esc(t.n)}</button>`).join("")}</div>
     <p class="lead" style="margin:4px 0 0;font-size:12px">누르면 이 노트의 본문(${esc(r.q)})으로 연구 탭이 열립니다. 찾은 것은 '노트에 담기'로 여기 모으세요. 답(뜻)은 본문을 읽고 판단합니다.</p></div>`; }
 function nbGoTool(kind,val){ const S=view.st, s=S.nbView?nbGet(S.nbView):null, r=s&&s.ranges&&s.ranges[0];
-  const go=()=>{ if(r){ S.wide=false; setRange({b:r.b,c1:r.c1,c2:r.c2}); }
+  const go=()=>{ if(r){ S.wide=false; setRange({b:r.b,c1:r.c1,c2:r.c2},{user:1}); }
     if(kind==="tool"){ S.mode="tool"; S.tool=val; S.sub=""; S.godv=null; S.rmode="tool"; render(); scrollTo({top:0}); return; }
     const [side,k]=val.split(":"); S.mode="start"; S.rmode="start"; S.rtab="flow"; S.rtSide=side; S.rtOpen=k||null; render();
     const el=(k&&document.querySelector(`.rtrow[data-rtk="${k}"]`))||document.querySelector(".rtside"); if(el) el.scrollIntoView({block:"start"}); else scrollTo({top:0}); };

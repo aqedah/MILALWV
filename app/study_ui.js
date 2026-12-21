@@ -42,7 +42,7 @@ function renderResearchStart(){ const S=view.st, tab=rTab();
   let h=`<section class="sec"><h2 class="qtitle">무엇을 살펴볼까요?</h2>${window.nbStartHTML?nbStartHTML():""}<div class="rtabs" role="tablist">${R_TABS.map(([k,n,ic])=>`<button role="tab" aria-selected="${tab===k}" data-rtab="${k}">${RI(R_ICON[ic])}<span>${n}</span></button>`).join("")}</div>`;
   S.rtFrom=null; S.rtTool=null;
   if(tab==="flow") h+=window.renderReadTools?renderReadTools():"";
-  else if(tab==="find") h+=`<p class="lead rlead">${S.wide?`살펴볼 곳은 <b>구약 전체</b>입니다(범위 없음). ${esc(rChLabel())}만 보려면 <button class="rhere" id="rFreeOff">여기</button>를 누르세요.`:`살펴볼 곳은 <b>현재 ${esc(rChLabel())}</b>입니다. 자유롭게 연구하고 싶으면 <button class="rhere" id="rFree">여기</button>를 눌러 시작하세요.`}</p><p class="lead rsub">원문 자료(BHSA)에서 낱말·형태·문장 모양을 찾습니다.</p><div class="rgrid g2 rfind">${R_FINDT.map(rTile).join("")}</div><p class="lead" style="margin-top:10px"><button class="mtog" id="rSaved">보관한 검색식</button></p>`;
+  else if(tab==="find") h+=`<p class="lead rlead">살펴볼 곳은 <b>현재 ${esc(S.wide?"구약 전체":rChLabel())}</b>입니다. <button class="rhere" id="rPickScope">범위 바꾸기</button></p><p class="lead rsub">원문 자료(BHSA)에서 낱말·형태·문장 모양을 찾습니다.</p><div class="rgrid g2 rfind">${R_FINDT.map(rTile).join("")}</div><p class="lead rfoot">${S.wide?`<button class="mtog" id="rFreeOff">${esc(rChLabel())}에서만 찾기</button>`:`<button class="mtog" id="rFree">구약 전체에서 새로 찾기</button>`} <button class="mtog" id="rSaved">보관한 검색식</button></p>`;
   else h+=window.renderMapTab?renderMapTab():"";
   return h+`</section>`; }
 /* UX 시안: 낱말 찾기 첫 화면에 이 범위에서 자주 나오는 낱말 5개를 보기로 — 누르면 바로 그 낱말의 용례 */
@@ -80,23 +80,27 @@ const sfzHTML=()=>`<div class="sfz"><button class="s" data-sfz="-1" aria-label="
 function rBookLast(b){ const B=SD.book[b]; return B?Math.max(...B.chs):1; }
 function rScopeLabel(){ const S=view.st; if(S.wide&&(S.mode==="query"||(S.mode==="start"&&rTab()==="find"))) return "구약 전체"; if(S.mode==="word"&&!ux2()&&S.wwide!==false) return "구약 전체"; const R=S.R; if(!R) return ""; if(rHasV(R)) return rTxt(R); const u=R.b===19?"편":"장"; return R.c1===1&&R.c2===rBookLast(R.b)?`${PLAN.full[R.b-1]} 전체`:`${PLAN.full[R.b-1]} ${R.c1===R.c2?R.c1:R.c1+"–"+R.c2}${u}`; }
 function rScopeHTML(){ return ""; /* 2026-10-21: 범위는 위 주소 단추에서(연구 탭에서는 '이 장/이 책 전체/구약 전체' 고르기) */ const S=view.st; return `<div class="rscope"><button class="rscopeb" id="rScope">찾는 곳: <b>${esc(rScopeLabel())}</b> ▾</button>${S.mode==="tool"&&S.wide?`<small>흐름 도구는 한 책 안에서만 봅니다</small>`:""}</div>`; }
-function rScopeOpen(){ const S=view.st, R=S.R, b=R.b, c=(S.vc>=R.c1&&S.vc<=R.c2)?S.vc:R.c1, last=rBookLast(b), u=b===19?"편":"장"; const tool=S.mode==="tool";
-  sheet("찾는 곳",`<div class="snlist">${[["ch",`이 ${u}만 — ${PLAN.full[b-1]} ${c}${u}`],["book",`이 책 전체 — ${PLAN.full[b-1]} 1–${last}${u}`],...(tool?[]:[["all","구약 전체 — 39권"]]),["verse",`절까지 정하기… — ${PLAN.full[b-1]} ${R.c1===R.c2?R.c1:R.c1+"–"+R.c2}${u}의 몇 절부터 몇 절까지`],["pick","다른 책·장 고르기…"]].map(([k,n])=>`<button class="snjump" data-rsc="${k}"><b>${esc(n)}</b></button>`).join("")}</div><p class="lead" style="margin-top:8px">낱말 찾기·자세한 검색·흐름 도구가 모두 이 범위를 씁니다.</p>${window.qcJobHTML?qcJobHTML():""}`);
+/* 범위 고르기 시트(2026-12-22: 연구 탭 어디서나 이것 하나). '이 장만'은 본문 탭에서 읽던 장(S.lastRead), '아까 범위로'는 바로 전에 고른 범위.
+   '구약 전체'는 그것을 실제로 쓰는 곳(찾기)에서만 보인다 — 읽는 도구·지도는 고른 본문 안만 본다 */
+function rScopeOpen(){ const S=view.st, R=S.R, b=R.b, LR=S.lastRead, inR=c=>c>=R.c1&&c<=R.c2, c=LR&&LR.b===b&&inR(LR.c)?LR.c:inR(S.vc)?S.vc:R.c1, last=rBookLast(b), u=b===19?"편":"장";
+  const noAll=S.mode==="tool"||(S.mode==="start"&&rTab()!=="find"), same=(x,y)=>JSON.stringify(rSpan(x))===JSON.stringify(rSpan(y)), one={b,c1:c,c2:c}, book={b,c1:1,c2:last};
+  let prev=!noAll&&S.wide?R:S.prevRange; if(prev&&(same(prev,one)||same(prev,book)||(same(prev,R)&&(noAll||!S.wide)))) prev=null;
+  sheet(noAll?"살펴볼 곳":"찾는 곳",`<div class="snlist">${[...(prev?[["prev",`아까 범위로 — ${rTxt(prev)}`]]:[]),["ch",`이 ${u}만 — ${PLAN.full[b-1]} ${c}${u}`],["book",`이 책 전체 — ${PLAN.full[b-1]} 1–${last}${u}`],...(noAll?[]:[["all","구약 전체 — 39권"]]),["verse",`절까지 정하기… — ${PLAN.full[b-1]} ${R.c1===R.c2?R.c1:R.c1+"–"+R.c2}${u}의 몇 절부터 몇 절까지`],["pick","다른 책·장 고르기…"]].map(([k,n])=>`<button class="snjump" data-rsc="${k}"><b>${esc(n)}</b></button>`).join("")}</div><p class="lead" style="margin-top:8px">${noAll?"읽는 도구와 지도는 고른 본문 안을 봅니다. 구약 전체에서 찾으려면 '낱말·문법 찾기' 칸으로 가세요.":"만들어 둔 조건은 그대로 있습니다. '낱말의 다른 용례'는 이 범위와 상관없이 늘 구약 전체에서 찾습니다."}</p>${window.qcJobHTML?qcJobHTML():""}`);
   document.querySelectorAll("#sheetRoot [data-rjob]").forEach(x=>x.onclick=()=>{ document.getElementById("sheetRoot").innerHTML=""; const [a,z]=x.dataset.rjob.split("-").map(Number); qcJob(a,z); });
   document.querySelectorAll("#sheetRoot [data-rsc]").forEach(x=>x.onclick=()=>{ const k=x.dataset.rsc; document.getElementById("sheetRoot").innerHTML="";
     if(k==="pick"){ S.pick=true; S.pk={b,c1:null,c2:null}; render(); scrollTo({top:0}); return; }
     if(k==="verse"){ S.pick=true; S.pk={b,c1:R.c1,c2:R.c2,v1:R.v1||null,v2:R.v2||null}; render(); setTimeout(()=>document.getElementById("pkV1")?.scrollIntoView({block:"center"}),50); return; }
-    const W=S.mode==="word"?"wwide":"wide"; if(k==="all"){ S[W]=true; } else { S[W]=false; setRange(k==="ch"?{b,c1:c,c2:c}:{b,c1:1,c2:last}); } render(); }); }
+    if(k==="all") S.wide=true; else { S.wide=false; const go=()=>{ setRange(k==="prev"?{...prev}:k==="ch"?one:book,{user:1}); render(); }; if(k==="prev"&&!SD.loaded.has(prev.b)){ loadBook(prev.b).then(go); return; } go(); return; } render(); }); }
 /* 본문에서 '이 원어로 검색' → 다 보면 본문의 그 자리로 돌아간다(✕·'본문으로' 단추·휴대전화 뒤로 가기) */
-function wordFromText(li){ const S=view.st; if(S.mode==="verse") S.fromText={R:{...S.R},vc:S.vc,rv:S.rv,rw:S.rw,rd:S.rd,y:scrollY,ref:S.rw!=null&&SD.vOf?sRef(SD.vOf[S.rw]):rLabel(S.R)};
+function wordFromText(li,vi){ const S=view.st; if(S.mode==="verse"){ S.fromText={R:{...S.R},vc:S.vc,rv:S.rv,rw:S.rw,rd:S.rd,y:scrollY,back:S.back||null,ref:vi!=null?sRef(vi):S.rw!=null&&SD.vOf?sRef(SD.vOf[S.rw]):rLabel(S.R)}; S.back=null; }
   S.wwide=true; S.mode="word"; S.lex=li; S.dom=""; S.vs=""; S.vt=""; S.q=""; S.more=1; S.wbook=null; if(S.fromText){ try{ history.pushState({milal:"word"},""); }catch(e){} } render(); scrollTo({top:0}); }
-function returnToText(){ const S=view.st, F=S.fromText; if(!F) return false; S.fromText=null; setRange(F.R); S.mode="verse"; S.rd=F.rd; S.vc=F.vc; S.rv=F.rv; S.rw=F.rw; render(); scrollTo({top:F.y}); requestAnimationFrame(()=>scrollTo({top:F.y})); return true; }
+function returnToText(){ const S=view.st, F=S.fromText; if(!F) return false; S.fromText=null; S.back=F.back||null; setRange(F.R); S.mode="verse"; S.rd=F.rd; S.vc=F.vc; S.rv=F.rv; S.rw=F.rw; render(); scrollTo({top:F.y}); requestAnimationFrame(()=>scrollTo({top:F.y})); return true; }
 function leaveWordToText(){ try{ if(history.state&&history.state.milal==="word"){ history.back(); return; } }catch(e){} returnToText(); }
 /* 휴대전화·브라우저 '뒤로'(2026-12-21): 앱 안에서 다른 곳으로 옮겨 갈 때(검색·용례·도구 결과에서 절 열기) 기록을 하나 남기고,
    '뒤로'를 누르면 앱의 돌아가기 단추와 같은 곳으로 간다. 전에는 첫 '뒤로'는 아무 일이 없고 둘째 '뒤로'에 앱을 나가 버렸다 */
 function navPush(){ try{ history.pushState({milal:"back"},""); }catch(e){} }
 function navBack(){ try{ if(history.state&&history.state.milal==="back"){ history.back(); return; } }catch(e){} goBack(); }
-if(!window.__wordPop){ window.__wordPop=true; addEventListener("popstate",()=>{ const S=view.st; if(S.back){ goBack(); return; } if(S.fromText&&(S.mode==="word"||S.mode==="query")) returnToText(); }); }
+if(!window.__wordPop){ window.__wordPop=true; addEventListener("popstate",()=>{ const S=view.st; if(S.fromText&&(S.mode==="word"||S.mode==="query")){ returnToText(); return; } if(S.back) goBack(); }); }
 function rModeName(m){ return ({tool:"본문의 흐름",word:"낱말의 다른 용례",query:"문법·문장 모양 찾기",compare:"두 본문 비교",theory:"바탕이 되는 생각",study:"본문 연구 노트"})[m]||""; }
 let SD=null, SDload=null, SDerr="";
 view.st ||= {mode:"verse",vMode:"struct",range:"day",rb:1,rc1:1,rc2:0,lex:null,dom:"",vs:"",vt:"",vi:0,sel:-1,tool:"",more:1,q:""};
@@ -216,7 +220,11 @@ function stRangeLabel(){ const sp=stSpans(); if(!sp) return "구약 전체"; ret
 function todayOT(){ return null; } /* 통독 일정이 없으므로 늘 없음 */
 function saveRange(R){ try{ localStorage.setItem("milal-study-range",JSON.stringify(R)); }catch(e){} }
 function lastRange(){ try{ const R=JSON.parse(localStorage.getItem("milal-study-range")||"null"); return R&&R.b>=1&&R.b<=39?R:null; }catch(e){ return null; } }
-function setRange(R){ const S=view.st; S.home=false; S.R=R; S.vc=R.c1; S.entered=true; S.pick=false; S.pk=null; S.more=1; saveRange(R); const L=SD&&spanVerses([[R.b,R.c1,R.c2]]); if(L&&L.length&&!L.includes(S.vi)) S.vi=L[0]; S.sel=-1;
+/* 2026-12-22: opt.user = 사용자가 연구 탭에서 범위를 고름 → 바로 전 범위를 기억하고(S.prevRange), 새 범위 안에 읽던 장이 있으면 본문은 그 장에 머문다.
+   검색 결과 열기·돌아가기 같은 앱 안의 이동은 기록하지 않는다. 본문 탭에서 범위를 고르면 첫 장부터 */
+function setRange(R,opt){ const S=view.st, old=S.R, LR=S.lastRead; let vc=R.c1;
+  if(opt&&opt.user){ if(old&&JSON.stringify(rSpan(old))!==JSON.stringify(rSpan(R))) S.prevRange={...old}; if(S.mode!=="verse"&&LR&&LR.b===R.b&&LR.c>=R.c1&&LR.c<=R.c2) vc=LR.c; }
+  S.home=false; S.R=R; S.vc=vc; S.entered=true; S.pick=false; S.pk=null; S.more=1; saveRange(R); const L=SD&&spanVerses([[R.b,R.c1,R.c2]]); if(L&&L.length&&!L.includes(S.vi)) S.vi=L[0]; S.sel=-1;
   try{ let rc=JSON.parse(localStorage.getItem("milal-study-recent")||"[]")||[]; rc=[R,...rc.filter(x=>!(x.b===R.b&&x.c1===R.c1&&x.c2===R.c2))].slice(0,6); localStorage.setItem("milal-study-recent",JSON.stringify(rc)); }catch(e){} }
 function recentRanges(){ try{ return (JSON.parse(localStorage.getItem("milal-study-recent")||"[]")||[]).filter(x=>x&&x.b>=1&&x.b<=39); }catch(e){ return []; } }
 /* '왕상 18', '왕상18', '창 22:1', '열왕기상 18장' */
@@ -405,7 +413,7 @@ function renderStudy(){
   if(S.mode==="theory") return h+renderTheory();
   if(S.mode==="study") return h+(window.nbPage?nbPage():"");
   if(S.mode==="notes") return h+notesPage();
-  if(S.mode==="verse"){ const chs=[...SD.book[S.R.b].chs].filter(c=>c>=S.R.c1&&c<=S.R.c2).sort((x,y)=>x-y); const vc=chs.includes(S.vc)?S.vc:chs[0]; S.vc=vc; const k=chs.indexOf(vc), multi=chs.length>1, u=S.R.b===19?"편":"장", rd=rdMode();
+  if(S.mode==="verse"){ const chs=[...SD.book[S.R.b].chs].filter(c=>c>=S.R.c1&&c<=S.R.c2).sort((x,y)=>x-y); const vc=chs.includes(S.vc)?S.vc:chs[0]; S.vc=vc; S.lastRead={b:S.R.b,c:vc}; const k=chs.indexOf(vc), multi=chs.length>1, u=S.R.b===19?"편":"장", rd=rdMode();
     h+=`<section class="sec"><div class="schrow">${multi?`<button class="iconbtn" id="sVcP" aria-label="앞 장"${k<=0?" disabled":""}>‹</button>`:""}${ux2()&&!multi?"":`<h3 class="sch">${esc(PLAN.full[S.R.b-1])} ${vc}${u}${multi?` <small>${k+1} / ${chs.length}</small>`:""}</h3>`}${multi?`<button class="iconbtn" id="sVcN" aria-label="다음 장"${k>=chs.length-1?" disabled":""}>›</button>`:""}</div>
       ${ux2()&&rd==="read"?"":`<div class="svrow">${rd==="struct"?`<div class="seg svm ${ux2()&&!expertOn()?"":"sv3"}">${[["tree","계층"],["speech","발화"],["map",ux2()?"MILAL 관계 그림":"지도"]].filter(([x])=>x!=="map"||!ux2()||expertOn()).map(([x,n])=>`<button aria-checked="${(S.sv||"tree")===x}" data-ssv="${x}">${n}</button>`).join("")}</div>`:`<span></span>`}${sfzHTML()}</div>`}
       ${rd==="read"?readView(S.R.b,vc):((S.sv||"tree")==="map"?unitMapView(S.R.b):structHead(S.R.b)+((S.sv||"tree")==="speech"?speechView(S.R.b,vc):structView(S.R.b,vc,true)))}
@@ -448,7 +456,7 @@ function bindStudy(m){
   const pv1=document.getElementById("pkV1"), pv2=document.getElementById("pkV2"); if(pv1) pv1.onchange=()=>{ S.pk.v1=+pv1.value; }; if(pv2) pv2.onchange=()=>{ S.pk.v2=+pv2.value; };
   const pkg=document.getElementById("pkGo"); if(pkg) pkg.onclick=()=>{ const pk=S.pk; if(pk.c1==null) return; S.wide=false;   /* 2026-12-21: 장을 골라 좁히면 '구약 전체'를 끈다(전에는 켜진 채 남아 좁혀지지 않았다) */ const c2=pk.c2==null?pk.c1:pk.c2, lo=Math.min(pk.c1,c2), hi=Math.max(pk.c1,c2), R={b:pk.b,c1:lo,c2:hi};
     if(pv1&&pv2){ const v1=+pv1.value, v2=+pv2.value; if(lo===hi&&v2<v1){ toast("끝 절이 시작 절보다 앞입니다."); return; } if(v1>1) R.v1=v1; if(v2<rLastVerse(pk.b,hi)) R.v2=v2; }
-    setRange(R); render(); scrollTo({top:0}); };
+    setRange(R,{user:1}); render(); scrollTo({top:0}); };
   m.querySelectorAll("[data-swide]").forEach(b=>b.onclick=()=>{ if(S.mode==="word") S.wwide=!!b.dataset.swide; else S.wide=!!b.dataset.swide; rr(); });
   m.querySelectorAll("[data-smode]").forEach(b=>b.onclick=()=>{ S.mode=b.dataset.smode; if(S.mode==="tool"&&S.range==="all") S.range="book"; rr(); });
   m.querySelectorAll("[data-srange]").forEach(b=>b.onclick=()=>{ S.range=b.dataset.srange; rr(); });
@@ -460,7 +468,7 @@ function bindStudy(m){
   if(!S.repSort){ try{ S.repSort=localStorage.getItem("milal-study-repsort")||"count"; }catch(e){ S.repSort="count"; } }
   const rb=document.getElementById("sRb"); if(rb) rb.onchange=()=>{ S.rb=+rb.value; S.rbSet=1; S.rc1=1; S.rc2=0; if(S.range==="day") S.range="book"; rr(); };
   const c1=document.getElementById("sRc1"), c2=document.getElementById("sRc2"); if(c1) c1.onchange=()=>{ S.rc1=+c1.value; if(S.rc2&&S.rc2<S.rc1) S.rc2=S.rc1; if(S.range==="day") S.range="book"; rr(); }; if(c2) c2.onchange=()=>{ S.rc2=+c2.value; if(S.rc2<S.rc1) S.rc1=S.rc2; if(S.range==="day") S.range="book"; rr(); };
-  m.querySelectorAll("[data-stool]").forEach(b=>b.onclick=()=>{ S.tool=S.tool===b.dataset.stool?"":b.dataset.stool; S.godv=null; S.sub=""; rr(); const r=document.getElementById("sToolRes"); if(r) r.scrollIntoView({behavior:"smooth",block:"start"}); });
+  m.querySelectorAll("[data-stool]").forEach(b=>b.onclick=()=>{ S.more=1; S.tool=S.tool===b.dataset.stool?"":b.dataset.stool; S.godv=null; S.sub=""; rr(); const r=document.getElementById("sToolRes"); if(r) r.scrollIntoView({behavior:"smooth",block:"start"}); });
   m.querySelectorAll("[data-ssub]").forEach(b=>b.onclick=()=>{ S.sub=b.dataset.ssub; rr(); });
   m.querySelectorAll("[data-sgod]").forEach(b=>b.onclick=()=>{ S.godv=+b.dataset.sgod; S.more=1; const y=scrollY; render(); scrollTo({top:y}); });
   const goWord=li=>{ S.mode="word"; S.lex=li; S.dom=""; S.vs=""; S.vt=""; S.q=""; S.more=1; render(); scrollTo({top:0}); };
@@ -495,11 +503,11 @@ function bindStudy(m){
   m.querySelectorAll("[data-rtab]").forEach(b=>b.onclick=()=>{ S.rtab=b.dataset.rtab; try{ localStorage.setItem("milal-rtab",S.rtab); }catch(e){} render(); });
   const rf=m.querySelector("#rFree"); if(rf) rf.onclick=()=>{ S.wide=true; S.qc=qcNew("word"); qcSync(); S.qui="card"; S.qres=null; S.qkey=null; S.qEdit=false; S.mode="query"; S.rmode="query"; render(); scrollTo({top:0}); };
   const rfo=m.querySelector("#rFreeOff"); if(rfo) rfo.onclick=()=>{ S.wide=false; render(); };
-  const rpt=m.querySelector("#rPickText"); if(rpt) rpt.onclick=()=>{ S.pick=true; S.pk={b:S.R?S.R.b:1,c1:null,c2:null}; render(); scrollTo({top:0}); };
+  m.querySelectorAll("#rPickScope,#qScopeChange").forEach(b=>b.onclick=()=>rScopeOpen());   /* 2026-12-22: 범위를 바꾸는 단추는 모두 같은 시트를 연다 */
   if(S.mode==="start"&&window.bindMapTab) bindMapTab(m);
   if(S.mode==="start"&&window.bindReadTools) bindReadTools(m);
   const rtb=m.querySelector("#rtBack"); if(rtb) rtb.onclick=()=>{ S.mode="start"; S.rmode="start"; S.rtab="flow"; render(); const el=S.rtOpen&&document.querySelector(`.rtrow[data-rtk="${S.rtOpen}"]`); if(el) el.scrollIntoView({block:"start"}); else scrollTo({top:0}); };
-  m.querySelectorAll("[data-rstart]").forEach(b=>b.onclick=()=>{ const k=b.dataset.rstart; if(k==="adv"){ S.qui="adv"; S.qEdit=true; S.qMode="text"; S.qt=S.qt||"clause\n  word\n"; S.qkey=null; S.qres=null; S.mode="query"; S.rmode="query"; render(); scrollTo({top:0}); return; } if(k.startsWith("tool:")){ S.mode="tool"; S.tool=k.slice(5); S.sub=""; S.godv=null; } else if(k==="theory"){ S.mode="theory"; } else { const x=R_START.find(y=>y.k===k); S.mode=x.go.mode; if(x.go.tool){ S.tool=x.go.tool; S.sub=""; S.godv=null; } } if(S.mode==="tool"&&S.range==="all") S.range="book"; S.rmode=S.mode; render(); scrollTo({top:0}); });
+  m.querySelectorAll("[data-rstart]").forEach(b=>b.onclick=()=>{ const k=b.dataset.rstart; S.more=1; if(k==="adv"){ S.qui="adv"; S.qEdit=true; S.qMode="text"; S.qt=S.qt||"clause\n  word\n"; S.qkey=null; S.qres=null; S.mode="query"; S.rmode="query"; render(); scrollTo({top:0}); return; } if(k.startsWith("tool:")){ S.mode="tool"; S.tool=k.slice(5); S.sub=""; S.godv=null; } else if(k==="theory"){ S.mode="theory"; } else { const x=R_START.find(y=>y.k===k); S.mode=x.go.mode; if(x.go.tool){ S.tool=x.go.tool; S.sub=""; S.godv=null; } } if(S.mode==="tool"&&S.range==="all") S.range="book"; S.rmode=S.mode; render(); scrollTo({top:0}); });
   const rsv=m.querySelector("#rSaved"); if(rsv) rsv.onclick=()=>{ S.mode="query"; S.rmode="query"; render(); if(window.qOpenSaved) qOpenSaved(); };
   m.querySelectorAll("[data-sat]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); openAtomSheet(S.R.b,+b.dataset.sat); });
   m.querySelectorAll(".umap [data-mgo]").forEach(b=>b.onclick=()=>gotoAtom(S.R.b,+b.dataset.mgo));
@@ -527,7 +535,7 @@ function bindStudy(m){
 function srcText(){ return `${window.BIBLE&&TR_INFO.tr&&TR_INFO.tr.src?"번역 본문: "+esc(TR_INFO.tr.src)+" · ":""}원문·문법·문장 구분: BHSA (Biblia Hebraica Stuttgartensia Amstelodamensis, ETCBC, CC BY-NC 4.0) · 스트롱 번호 연결: Open Scriptures Hebrew Bible (OSHB, CC BY 4.0) · 한국어 사전 풀이: Lexicon Omnium Gentium (E. Timothy Uy, 2026, CC BY 4.0, 영어 사전을 기계 번역한 자료) · 핵심 뜻(Tyndale)·이름 설명: STEPBible-Data TBESH(Tyndale House Cambridge·STEPBible.org, CC BY 4.0, STEPBible.github.io/STEPBible-Data)를 우리말로 옮긴 참고용(이름 설명은 Tyndale 자료 부분만; Online Bible 요약 뜻풀이는 넣지 않음) · 유래·단어 정의·KJV에서 옮긴 말: Strong's Hebrew Dictionary(공개 저작물, Open Scriptures HebrewLexicon 정리본 CC BY 4.0)를 우리말로 옮긴 참고용 · 짧은 뜻과 이름 표기는 BHSA 영어 뜻과 위 사전을 바탕으로 개역개정 표기에 맞춰 정리한 참고용이며, 음역은 BHSA 음운 전사를 한글로 옮긴 참고용입니다. · 지도: 지명 위치·확실성 OpenBible.info Bible Geocoding Data(CC BY 4.0), 지형 그림·이동 경로 CBSR(AWS Terrain Tiles·Natural Earth), 지도 프로그램 Leaflet(BSD-2).`; }
 function gotoVerse(vi,wi){ const S=view.st, [b,c,v]=SD.V[vi]; const m=S.mode;
   /* 돌아갈 자리: 검색·도구 화면의 범위·조건·스크롤을 그대로 기억한다(검색 결과 S.qres 는 지우지 않으므로 복원됨) */
-  const back={mode:m,R:S.R&&{...S.R},range:S.range,wide:S.wide,wwide:S.wwide,y:scrollY,more:S.more,rtOpen:S.rtOpen,label:m==="query"?"검색 결과":m==="word"?"낱말 검색":m==="tool"?"도구 결과":m==="compare"?"본문 비교":"전 화면"};
+  const back={mode:m,R:S.R&&{...S.R},range:S.range,wide:S.wide,wwide:S.wwide,y:scrollY,more:S.more,rtOpen:S.rtOpen,F:S.fromText||null,LR:S.lastRead,prev:S.back||null,w:m==="word"?{lex:S.lex,dom:S.dom,vs:S.vs,vt:S.vt,q:S.q,wbook:S.wbook}:null,label:m==="query"?"검색 결과":m==="word"?"낱말 검색":m==="tool"?"도구 결과":m==="compare"?"본문 비교":"전 화면"};
   if(!S.R||S.R.b!==b||c<S.R.c1||c>S.R.c2) setRange({b,c1:c,c2:c});
   S.vc=c; S.mode="verse"; S.rd="read"; S.rv=vi; S.rw=wi!=null&&SD.vOf[wi]===vi?wi:null; S.scrollV=v; S.sel=-1; S.back=back; navPush(); render(); }
 /* 통독 본문 → 원문 보기 */
@@ -619,11 +627,11 @@ function wordDetail(wi){ const vi=SD.vOf[wi], s=SD.V[vi][5], j=wi-s, H=sHeb(vi),
    <dt>문장 속 역할</dt><dd>${esc(FN_K[SD.FN[SD.wf[wi]]]||SD.FN[SD.wf[wi]]||"-")} · ${esc(DOM_K[SD.DO[SD.domW[wi]]]||"")}</dd>
    ${tbeshBlock(x[3])}
    ${lexKo(li)?`<dt>사전 풀이</dt><dd>${esc(lexKo(li))}</dd>`:SD.LK?"":`<dt>사전 풀이</dt><dd>받는 중…</dd>`}<dt>영어 뜻(BHSA)</dt><dd>${esc(x[5])}</dd><dt>구약에 나오는 횟수</dt><dd>${x[7].toLocaleString()}번${x[8]?" · 아람어":""}</dd></dl>
-   <div class="row"><button class="btn small" data-sfind="${li}">이 낱말이 나오는 곳</button></div>`; }
+   <div class="row"><button class="btn small" data-sfind="${li}">다른 용례 보기 (구약 전체)</button></div>`; }
 function openWordSheet(wi){ if(!SD.LK) lexKoLoad(); if(!TB) tbeshLoad(); const vi=SD.vOf[wi]; sheet(sRef(vi)+" · 낱말",`<div class="sdetail sheetd">${wordDetail(wi)}</div>`);
   const root=document.getElementById("sheetRoot"), close=()=>{ root.innerHTML=""; }, S=view.st;
   root.querySelectorAll("[data-sh]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); openStrongSheet(+b.dataset.sh); });
-  root.querySelectorAll("[data-sfind]").forEach(b=>b.onclick=()=>{ close(); S.wwide=true; S.mode="word"; S.lex=+b.dataset.sfind; S.dom=""; S.vs=""; S.vt=""; S.q=""; S.more=1; render(); scrollTo({top:0}); });
+  root.querySelectorAll("[data-sfind]").forEach(b=>b.onclick=()=>{ close(); wordFromText(+b.dataset.sfind,vi); });
   root.querySelectorAll("[data-sva]").forEach(b=>b.onclick=()=>{ close(); S.vi=+b.dataset.sva; S.vMode="verse"; S.sel=wi; render(); scrollTo({top:0}); }); }
 
 /* 성경연구로 들어갈 때 잠깐 보이는 전환 화면 (최소 1.2초, 자료를 받는 동안은 더) */
@@ -678,7 +686,7 @@ function readDetail(wi){ const vi=SD.vOf[wi], li=SD.wl[wi], x=SD.L[li], G=vGroup
    ${tbeshBlock(x[3])}
    ${strongBlock(x[3])}
    ${lexKo(li)?`<dt>한글 사전 풀이</dt><dd>${esc(lexKo(li))}</dd>`:SD.LK?"":`<dt>한글 사전 풀이</dt><dd>받는 중…</dd>`}<dt>구약에 나오는 횟수</dt><dd>${x[7].toLocaleString()}번</dd></dl>
-   <div class="rbtns"><button class="btn small ghost" data-sfindw="${li}">이 원어로 검색</button>${ux2()?`<button class="btn small ghost" data-sfindq="${wi}">이 낱말 모양으로 찾기</button>`:""}${ux2()?"":`<button class="btn small ghost" data-mkstart="${vi}">표시(형광펜·괄호)</button>`}<button class="btn small" data-rnote="${wi}">낱말 메모</button></div>
+   <div class="rbtns"><button class="btn small ghost" data-sfindw="${li}">다른 용례 보기 (구약 전체)</button>${ux2()?`<button class="btn small ghost" data-sfindq="${wi}">${SD.M[SD.wm[wi]][0]==="verb"?"이 꼴로 찾기 (줄기·형태)":"조건을 더해 찾기"}</button>`:""}${ux2()?"":`<button class="btn small ghost" data-mkstart="${vi}">표시(형광펜·괄호)</button>`}<button class="btn small" data-rnote="${wi}">낱말 메모</button></div>
    ${window.annotListHTML?annotListHTML("verse","v:"+SD.V[vi][0]+"-"+SD.V[vi][1]+"-"+SD.V[vi][2],vi):""}`; }
 function bindReadDet(d){ const S=view.st;
   d.querySelectorAll("[data-rpt]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); S.rw=+b.dataset.rpt; d.innerHTML=readDetail(S.rw); bindReadDet(d); });
@@ -709,7 +717,7 @@ function bindRead(m){ const S=view.st; selPopClose();   /* 화면을 다시 그�
   if(!S.mkSel) m.querySelectorAll("[data-rsw]").forEach(b=>b.onclick=()=>{ S.rw=+b.dataset.rsw; b.parentNode.querySelectorAll(".rsw").forEach(x=>x.classList.toggle("on",x===b)); const d=document.getElementById("rDet"); if(!d) return; d.innerHTML=readDetail(S.rw); bindReadDet(d); });
   const d=document.getElementById("rDet"); if(d) bindReadDet(d); }
 function openStrongSheet(n){ const go=()=>{ const e=STR&&STR[n]; const lis=(SD.L.map((x,i)=>[x,i]).filter(([x])=>x[3]===n).sort((a,b)=>b[0][7]-a[0][7])); const li=lis.length?lis[0][1]:-1;
-    sheet(`스트롱 H${n}`,e?`<div class="sdetail sheetd"><div class="rdh2"><span class="heb">${esc(e[0])}</span>${li>=0?`<span class="rdp">${esc(SD.L[li][6])}</span><b>${esc(lexGloss(li))}</b>`:""}</div><dl class="rdl">${tbeshBlock(n)}${e[1]?`<dt>유래</dt><dd>${strongText(e[1])}</dd>`:""}${e[2]?`<dt>단어 정의</dt><dd>${strongText(e[2])}</dd>`:""}${e[3]?`<dt>KJV에서 옮긴 말 <small class="rdx">× 는 다른 말과 묶여 그렇게 옮겨진 경우</small></dt><dd>${strongText(e[3])}</dd>`:""}${li>=0?`<dt>구약에 나오는 횟수</dt><dd>${SD.L[li][7].toLocaleString()}번</dd>`:""}</dl>${li>=0?`<div class="rbtns"><button class="btn small ghost" data-sfindw="${li}">이 원어로 검색</button></div>`:""}</div>`:`<p class="lead">이 번호의 풀이가 없습니다.</p>`);
+    sheet(`스트롱 H${n}`,e?`<div class="sdetail sheetd"><div class="rdh2"><span class="heb">${esc(e[0])}</span>${li>=0?`<span class="rdp">${esc(SD.L[li][6])}</span><b>${esc(lexGloss(li))}</b>`:""}</div><dl class="rdl">${tbeshBlock(n)}${e[1]?`<dt>유래</dt><dd>${strongText(e[1])}</dd>`:""}${e[2]?`<dt>단어 정의</dt><dd>${strongText(e[2])}</dd>`:""}${e[3]?`<dt>KJV에서 옮긴 말 <small class="rdx">× 는 다른 말과 묶여 그렇게 옮겨진 경우</small></dt><dd>${strongText(e[3])}</dd>`:""}${li>=0?`<dt>구약에 나오는 횟수</dt><dd>${SD.L[li][7].toLocaleString()}번</dd>`:""}</dl>${li>=0?`<div class="rbtns"><button class="btn small ghost" data-sfindw="${li}">다른 용례 보기 (구약 전체)</button></div>`:""}</div>`:`<p class="lead">이 번호의 풀이가 없습니다.</p>`);
     const root=document.getElementById("sheetRoot"); root.querySelectorAll("[data-sh]").forEach(b=>b.onclick=()=>openStrongSheet(+b.dataset.sh));
     root.querySelectorAll("[data-sfindw]").forEach(b=>b.onclick=()=>{ root.innerHTML=""; wordFromText(+b.dataset.sfindw); }); };
   if(STR&&TB) go(); else Promise.all([strongLoad(),tbeshLoad()]).then(go); }

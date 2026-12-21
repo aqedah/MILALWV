@@ -13,7 +13,7 @@ const { chromium, devices } = require('playwright'); const OUT = (process.argv[2
   await pg.screenshot({ path: OUT + 'qc_start.png', fullPage: true });
   // (1) 낱말: 사전형 '보라' → 식은 word lex=HNH
   const w1 = await pg.evaluate(() => { const S = view.st; S.qc = { tgt: 'word', cl: {}, ws: [{ c: { lex: 'HNH' }, fn: '', op: '' }] }; qcSync(); render(); return { t: qGen(S.qb).trim(), say: document.querySelector('.qsay').textContent }; });
-  ok('낱말 카드(사전형 보라) → 식 "word lex=HNH", 읽어 보면 "요나 1장에서 사전형 \'보라\'인 낱말을 찾습니다"', w1.t === 'word lex=HNH' && /요나 1장에서 사전형 '보라.*낱말을 찾습니다/.test(w1.say), JSON.stringify(w1));
+  ok('낱말 카드(사전형 보라) → 식 "word lex=HNH", 읽어 보면 "요나 1장에서 사전형 힌네 \'보라\'인 낱말을 찾습니다"', w1.t === 'word lex=HNH' && /요나 1장에서 사전형 힌네 '보라.*낱말을 찾습니다/.test(w1.say), JSON.stringify(w1));
   // 구약 전체에서 엔진 직접 실행과 같은 건수
   const cmp = async (qc, label) => pg.evaluate(async qc => { const S = view.st; S.wide = true; await ensureAll(); S.qc = qc; qcSync(); const t = qGen(S.qb); qExecSync(); const a = S.qres.n; const r = qRun(qParse(t), null, 20000); return { t, a, b: r.out.length }; }, qc);
   const k1 = await cmp({ tgt: 'word', cl: {}, ws: [{ c: { lex: 'HNH' }, fn: '', op: '' }] }); ok('구약 전체 "보라" — 카드 실행 건수 = 같은 식 엔진 직접 실행', k1.a === k1.b && k1.a > 1000, JSON.stringify(k1));

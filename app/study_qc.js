@@ -42,7 +42,7 @@ function qcSay(Q){ const where=`<b>${esc(stRangeLabel())}</b>`, cl={t:"clause",c
   return `${where}의 ${clT} 가운데, ${parts.join(", ")}${Q.ws.length>1?" — 이 낱말들이 함께":qJosa(parts[0],"이","가")} 들어 있는 절을 찾습니다.${Q.ws.length>1?`<br><small>${[...Q.ws.keys()].map(i=>QC_N[i]).join("·")}는 서로 다른 낱말입니다. 한 낱말에 여러 조건을 걸려면 같은 카드 안에 넣으세요.</small>`:""}`; }
 function qcCardHTML(Q,cd,i){ const k=String(i), c=cd.c; let f="";
   const lk=c.lex, li=lk&&SD.lexByKey[lk]?SD.lexByKey[lk][0]:null;
-  f+=`<label class="qf qlex">사전형${li!=null?`<span class="qlexv"><span class="heb">${esc(SD.L[li][0])}</span> ${esc(lexGloss(li))}<button class="qx" data-qclexx="${k}" aria-label="지우기">✕</button></span>`:lk?`<span class="qlexv">${esc(lk)}<button class="qx" data-qclexx="${k}">✕</button></span>`:`<input data-qclexq="${k}" placeholder="뜻·히브리어·H번호" autocomplete="off"><span class="qsug" id="qcsug-${k}"></span>`}</label>`;
+  f+=`<label class="qf qlex">사전형${li!=null?`<span class="qlexv"><span class="heb">${esc(SD.L[li][0])}</span> <b>${esc(SD.L[li][6]||"")}</b> ${esc(lexGloss(li))}<button class="qx" data-qclexx="${k}" aria-label="지우기">✕</button></span>`:lk?`<span class="qlexv">${esc(lk)}<button class="qx" data-qclexx="${k}">✕</button></span>`:`<input data-qclexq="${k}" placeholder="뜻·히브리어·H번호" autocomplete="off"><span class="qsug" id="qcsug-${k}"></span>`}</label>`;
   f+=qcSel(k,"sp",Object.entries(SP_K),c.sp,"품사");
   if(c.sp==="verb"||c.vs||c.vt) f+=qcSel(k,"vs",Object.entries(VS_K),c.vs,"줄기")+qcSel(k,"vt",Object.entries(VT_K),c.vt,"형태");
   if(cd.more||c.ps||c.gn||c.nu) f+=qcSel(k,"ps",[["p1","1인칭"],["p2","2인칭"],["p3","3인칭"]],c.ps,"인칭")+qcSel(k,"gn",[["m","남성"],["f","여성"],["c","공성"]],c.gn,"성")+qcSel(k,"nu",[["sg","단수"],["pl","복수"],["du","쌍수"]],c.nu,"수");
@@ -57,7 +57,7 @@ function qcJobHTML(){ const R=view.st.R; if(!R||R.b!==18) return ""; return `<di
 /* 화면 — 2026-11-26 목사님: '문법·문장 모양'과 '고급 검색'(둘 다 같은 TF 엔진)을 한 화면으로 합침.
    맨 위 세 칸: ① 카드(쉬운 검색) ② 상자 ③ 검색식 — 같은 조건을 세 모양으로 보여 줄 뿐이고, 오갈 때 조건은 그대로 옮겨 간다(카드로 못 담는 식만 카드로 못 감) */
 function qModeBar(cur){ const S=view.st;
-  return `${S.rtFrom?`<div class="srcnote rtfrom"><span><b>읽는 도구</b>에서 왔습니다 — ${esc(S.rtFrom)}</span><button class="mtog back" id="rtBack">← 읽는 도구로</button></div>`:""}${S.fromText?`<div class="srcnote"><span><button class="mtog back" id="qcBackText">← 본문으로 돌아가기 (${esc(S.fromText.ref)})</button></span></div>`:""}<p class="lead qscope" style="margin:4px 0 8px">찾는 곳은 <b>현재 ${esc((window.rScopeLabel&&rScopeLabel())||stRangeLabel())}</b>입니다.</p>
+  return `${S.rtFrom?`<div class="srcnote rtfrom"><span><b>읽는 도구</b>에서 왔습니다 — ${esc(S.rtFrom)}</span><button class="mtog back" id="rtBack">← 읽는 도구로</button></div>`:""}${S.fromText?`<div class="srcnote"><span><button class="mtog back" id="qcBackText">← 본문으로 돌아가기 (${esc(S.fromText.ref)})</button></span></div>`:""}<p class="lead qscope" style="margin:4px 0 8px">찾는 곳은 <b>현재 ${esc((window.rScopeLabel&&rScopeLabel())||stRangeLabel())}</b>입니다. <button class="mtog" id="qScopeChange">바꾸기</button></p>
   <div class="qmodes" role="tablist" aria-label="조건을 만드는 방법">${[["card","카드","쉬운 검색"],["blocks","상자","고급 · 여러 겹"],["text","검색식","고급 · 직접 쓰기"]].map(([k,n,d])=>`<button role="tab" aria-selected="${cur===k}" data-qm="${k}"${k!=="card"?' class="adv"':""}><b>${n}</b><small>${d}</small></button>`).join("")}</div>
   ${cur==="card"?`<p class="lead qmlead">조건을 카드로 고르면 됩니다. 카드로 담을 수 없는 조건(구·절을 여러 겹으로, '맨 앞에', 이름 관계, 정규식)은 <b>상자</b>나 <b>검색식</b> 칸에서 — 지금 조건이 그대로 옮겨 갑니다.</p>`:`<p class="lead qmlead"><span class="qadvb">고급 검색</span> Text-Fabric 검색식 — 원문 자료(BHSA)의 단위(절 › 구 › 낱말)를 겹쳐 넣어 찾습니다. ${cur==="blocks"?"상자를 겹쳐 만듭니다.":"식을 직접 씁니다(두 칸씩 들여쓰기)."} 카드로 담을 수 있는 조건이면 <b>카드</b> 칸으로 돌아갈 수 있습니다.</p>`}`; }
 /* 화면 */
@@ -72,24 +72,24 @@ function qcRender(){ const S=view.st; S.qc ||= qcNew("word");
   const clBox=`<div class="qfs">${qcSel("cl","typ",qcTyOpts(),Q.cl.typ,"절의 종류")}${qcSel("cl","domain",[["N","서술"],["Q","인물의 말"],["D","담화(율법·시 등)"]],Q.cl.domain,"누구의 말")}</div>`;
   if(Q.tgt==="clause") h+=`<div class="qcbox"><div class="qch"><b>절의 조건</b></div>${clBox}</div>`;
   h+=Q.ws.map((cd,i)=>qcCardHTML(Q,cd,i)).join("");
-  h+=`<div class="qcaddw"><button class="btn ghost small" id="qcAdd">＋ 같은 절 안의 다른 낱말 더하기</button>${Q.tgt==="word"?`<small>더하면 '절' 찾기로 바뀝니다</small>`:""}</div>`;
+  h+=`<div class="qcaddw"><button class="btn ghost small" id="qcAdd">＋ 같은 절 안의 다른 낱말 더하기</button><small>${Q.tgt==="word"?"더하면 '절' 찾기로 바뀝니다. ":""}여기서 '절'은 한 문장 단위라 성경의 한 절보다 작을 수 있습니다.</small></div>`;
   if(Q.tgt==="word") h+=`<details class="qcbox qccl"${Object.keys(qcClC(Q)).length?" open":""}><summary>이 낱말이 있는 절의 조건 <small>(선택 — 절의 종류·누구의 말)</small></summary>${clBox}</details>`;
   h+=`<div class="qsay"><b>읽어 보면</b> ${qcSay(Q)}</div>`;
   h+=`${hasRes?qChangedNote():""}<div class="row"><button class="btn" id="qRun" style="flex:1">${hasRes?"다시 찾기":"찾기"}</button><button class="btn ghost small" id="qSave">보관</button><button class="btn ghost small" id="qSaved">보관함 ${qSavedList().length}</button></div>`;
   h+=qcJobHTML();
-  h+=`<details class="mdet qqd"${S.qOpenQs?" open":""}><summary>예시로 시작하기</summary><div class="qqs">${Q_QUESTIONS.filter(x=>x.key!=="__custom").map(x=>`<button class="qq${S.qkey===x.key?" on":""}" data-qcq="${esc(x.key)}"><b>${esc(x.q)}</b><small>${esc(x.desc)}</small></button>`).join("")}</div></details>`;
+  h+=`<details class="mdet qqd"${S.qOpenQs?" open":""}><summary>예시로 시작하기</summary><div class="qqs">${Q_QUESTIONS.filter(x=>x.key!=="__custom").map(x=>`<button class="qq${S.qkey===x.key?" on":""}" data-qcq="${esc(x.key)}"><b>${esc(x.q)}</b><small>${esc(x.desc)}</small></button>`).join("")}<button class="qq${S.qkey==="impvki"?" on":""}" data-qcq="impvki"><b>명령 다음에 까닭('키')이 이어지는 곳은?</b><small>명령형이 있는 문장 바로 다음 문장이 '키(이는·왜냐하면)'로 시작하는 곳. 문장 둘에 걸친 조건이라 검색식 칸에서 열립니다.</small></button></div></details>`;
   h+=`</section>`;
   if(R) h+=qResultsHTML(R);
   return h; }
 function qCanonT(t){ const P=qParse(t||""); return P.err?"!"+t:qCanon(P); }
 /* 본문의 원어 분석에서 '이 낱말 모양으로 찾기' — 사전형과(동사면) 줄기·형태를 채운 카드로 */
-function qcFromWord(wi){ const S=view.st; if(S.mode==="verse") S.fromText={R:{...S.R},vc:S.vc,rv:S.rv,rw:S.rw,rd:S.rd,y:scrollY,ref:S.rw!=null?sRef(SD.vOf[S.rw]):rLabel(S.R)};
+function qcFromWord(wi){ const S=view.st; if(S.mode==="verse"){ S.fromText={R:{...S.R},vc:S.vc,rv:S.rv,rw:S.rw,rd:S.rd,y:scrollY,back:S.back||null,ref:S.rw!=null?sRef(SD.vOf[S.rw]):rLabel(S.R)}; S.back=null; } S.rtFrom=null; S.rtTool=null;
   const li=SD.wl[wi], m=SD.M[SD.wm[wi]], c={lex:SD.L[li][1]}; if(m[0]==="verb"){ c.sp="verb"; if(VS_K[m[1]]) c.vs=m[1]; if(VT_K[m[2]]) c.vt=m[2]; }
   S.qc={tgt:"word",cl:{},ws:[{c,fn:"",op:""}]}; qcSync(); S.qui="card"; S.qres=null; S.qkey=null; S.qEdit=false; S.qPending=null; S.mode="query"; S.rmode="query";
   if(S.fromText){ try{ history.pushState({milal:"word"},""); }catch(e){} } render(); scrollTo({top:0}); }
-function qcJob(a,z){ const S=view.st, go=()=>{ S.wide=false; setRange({b:18,c1:a,c2:z}); render(); }; if(SD.loaded.has(18)) go(); else loadBook(18).then(go); }
+function qcJob(a,z){ const S=view.st, go=()=>{ S.wide=false; setRange({b:18,c1:a,c2:z},{user:1}); render(); }; if(SD.loaded.has(18)) go(); else loadBook(18).then(go); }
 function bindQueryCards(m){ const S=view.st, Q=S.qc; if(!Q) return; const rr=()=>{ qcSync(); const y=scrollY; render(); scrollTo({top:y}); };
-  m.querySelectorAll("[data-qctgt]").forEach(b=>b.onclick=()=>{ const t=b.dataset.qctgt; if(t===Q.tgt) return; Q.tgt=t; if(t==="word"){ Q.hold=Q.ws.slice(1); Q.ws=Q.ws.slice(0,1); if(!Q.ws.length) Q.ws=[qcCard()]; Q.ws[0].op=""; } else if(Q.hold&&Q.hold.length){ Q.ws=Q.ws.concat(Q.hold); Q.hold=null; } rr(); });   /* 2026-11-27: '낱말'로 바꿔도 다른 낱말 카드는 보관했다가 '절'로 돌아오면 되살림 */
+  m.querySelectorAll("[data-qctgt]").forEach(b=>b.onclick=()=>{ const t=b.dataset.qctgt; if(t===Q.tgt) return; Q.tgt=t; if(t==="word"){ Q.hold=Q.ws.slice(1); Q.ws=Q.ws.slice(0,1); if(!Q.ws.length) Q.ws=[qcCard()]; Q.ws[0].op=""; } else if(Q.hold&&Q.hold.length){ toast(`넣어 두었던 낱말 카드 ${Q.hold.length}개를 되살렸습니다.`); Q.ws=Q.ws.concat(Q.hold); Q.hold=null; } rr(); });   /* 2026-11-27: '낱말'로 바꿔도 다른 낱말 카드는 보관했다가 '절'로 돌아오면 되살림 */
   m.querySelectorAll("[data-qcs]").forEach(s=>s.onchange=()=>{ const k=s.dataset.qcs, f=s.dataset.f, v=s.value; if(k==="cl"){ if(v) Q.cl[f]=v; else delete Q.cl[f]; rr(); return; }
     const cd=Q.ws[+k]; if(f==="fn") cd.fn=v; else { if(v) cd.c[f]=v; else delete cd.c[f]; if(f==="sp"&&v!=="verb"){ delete cd.c.vs; delete cd.c.vt; } } rr(); });
   m.querySelectorAll("[data-qcop]").forEach(s=>s.onchange=()=>{ Q.ws[+s.dataset.qcop].op=s.value; rr(); });
@@ -98,10 +98,10 @@ function bindQueryCards(m){ const S=view.st, Q=S.qc; if(!Q) return; const rr=()=
   m.querySelectorAll("[data-qcdel]").forEach(b=>b.onclick=()=>{ Q.ws.splice(+b.dataset.qcdel,1); if(Q.ws[0]) Q.ws[0].op=""; rr(); });
   m.querySelectorAll("[data-qclexx]").forEach(b=>b.onclick=e=>{ e.preventDefault(); delete Q.ws[+b.dataset.qclexx].c.lex; rr(); });
   m.querySelectorAll("[data-qclexq]").forEach(inp=>inp.oninput=()=>{ const k=inp.dataset.qclexq, box=document.getElementById("qcsug-"+k); const L=lexSuggest(inp.value).slice(0,8);
-    box.innerHTML=L.map(li=>`<button data-qcpick="${li}"><span class="heb">${esc(SD.L[li][0])}</span> ${esc(lexGloss(li))} <small>${SD.L[li][7]}</small></button>`).join("");
+    box.innerHTML=L.map(li=>`<button data-qcpick="${li}"><span class="heb">${esc(SD.L[li][0])}</span> <b>${esc(SD.L[li][6]||"")}</b> ${esc(lexGloss(li))} <small>${SD.L[li][7].toLocaleString()}번</small></button>`).join("");
     box.querySelectorAll("[data-qcpick]").forEach(b=>b.onclick=e=>{ e.preventDefault(); Q.ws[+k].c.lex=SD.L[+b.dataset.qcpick][1]; rr(); }); });
   const add=m.querySelector("#qcAdd"); if(add) add.onclick=()=>{ Q.tgt="clause"; Q.ws.push(qcCard()); rr(); };
-  m.querySelectorAll("[data-qcq]").forEach(b=>b.onclick=()=>{ const k=b.dataset.qcq, t=Q_RECIPES[k]; S.qkey=k; S.qstep=0; S.qOpenQs=false; const C=qcFromText(t); if(C){ S.qc=C; qcSync(); } else { S.qui="adv"; S.qEdit=true; S.qMode="text"; S.qt=t; } qExec(); render(); document.getElementById("qResults")?.scrollIntoView({block:"start"}); });
+  m.querySelectorAll("[data-qcq]").forEach(b=>b.onclick=()=>{ const k=b.dataset.qcq, t=Q_RECIPES[k]; S.rtFrom=null; S.rtTool=null; S.qkey=k; S.qstep=0; S.qOpenQs=false; const C=qcFromText(t); if(C){ S.qc=C; qcSync(); } else { S.qui="adv"; S.qEdit=true; S.qMode="text"; S.qt=t; } qExec(); render(); document.getElementById("qResults")?.scrollIntoView({block:"start"}); });
   m.querySelectorAll(".qqd").forEach(d=>d.ontoggle=()=>{ S.qOpenQs=d.open; });
   const adv=m.querySelector("#qcToAdv"); if(adv) adv.onclick=()=>{ qcSync(); S.qui="adv"; S.qEdit=true; S.qMode="text"; S.qkey=S.qkey||null; render(); scrollTo({top:0}); };
   m.querySelectorAll(".qmodes [data-qm]").forEach(b=>b.onclick=()=>{ const k=b.dataset.qm; if(k==="card") return; qcSync(); S.qui="adv"; S.qEdit=true; S.qMode=k; if(k==="text") S.qt=qGen(S.qb); const y=scrollY; render(); scrollTo({top:y}); });
