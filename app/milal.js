@@ -206,13 +206,13 @@ function bhsaNativeBlock(b,aid,st){ const ca=SD.can[aid], cid=SD.wc[atomFirstWor
   return `<div class="src3"><span class="label">BHSA 원 자료의 모절 관계 <small>(원 데이터 ${st.bhsaNativeMeta?"· 사본 "+esc(st.bhsaNativeMeta.bhsa):""} — MILAL 판정 아님)</small></span><dl class="rdl">${rows}</dl>${ids}</div>`; }
 /* 절 원자로 이동: 다른 장이면 범위를 바꾸고 구조 화면에서 그 줄을 비춘다 */
 function gotoAtom(b,aid,noBack){ if(!SD.ccnMap||!SD.cFirstA) milalIndex(); const S=view.st, w0=atomFirstWord(aid), vi=SD.vOf[w0], [bb,c,v]=SD.V[vi];
-  if(!noBack) S.back={R:S.R&&{...S.R},vc:S.vc,rd:S.rd,sv:S.sv,aid:S.curAid,y:scrollY,label:S.R?`${PLAN.abbr[S.R.b-1]} ${S.vc}장(${S.sv==="map"?"지도":S.sv==="speech"?"발화":"계층"})`:""};
+  if(!noBack) S.back={R:S.R&&{...S.R},vc:S.vc,rd:S.rd,sv:S.sv,aid:S.curAid,y:scrollY,label:S.R?`${PLAN.abbr[S.R.b-1]} ${S.vc}장(${S.sv==="map"?"지도":S.sv==="speech"?"발화":"계층"})`:""}; if(!noBack&&window.navPush) navPush();
   if(!S.R||S.R.b!==bb||c<S.R.c1||c>S.R.c2) setRange({b:bb,c1:c,c2:c}); S.vc=c; S.mode="verse"; S.rd="struct"; S.sv="tree"; S.milalOn=true; S.curAid=aid; render();
   setTimeout(()=>{ const el=document.querySelector(`.stl [data-sat="${aid}"]`)?.closest(".stl"); if(el){ el.scrollIntoView({block:"center"}); el.classList.add("flash"); setTimeout(()=>el.classList.remove("flash"),2200); } },60); }
 
 function goBack(){ const S=view.st, B=S.back; if(!B) return; S.back=null;
   /* 검색·도구·비교 화면으로 돌아가기: 범위·조건·결과(S.qres 등 상태 변수)·스크롤 복원 */
-  if(B.mode&&B.mode!=="verse"){ if(B.R) setRange(B.R); if(B.more) S.more=B.more; if(B.rtOpen) S.rtOpen=B.rtOpen; S.range=B.range; S.wide=B.wide; S.mode=B.mode; if(RESEARCH_MODES.includes(B.mode)) S.rmode=B.mode; render(); const y=B.y||0; scrollTo({top:y}); requestAnimationFrame(()=>requestAnimationFrame(()=>scrollTo({top:y}))); setTimeout(()=>scrollTo({top:y}),120); return; }
+  if(B.mode&&B.mode!=="verse"){ if(B.R) setRange(B.R); if(B.more) S.more=B.more; if(B.rtOpen) S.rtOpen=B.rtOpen; S.range=B.range; S.wide=B.wide; if("wwide" in B) S.wwide=B.wwide; S.mode=B.mode; if(RESEARCH_MODES.includes(B.mode)) S.rmode=B.mode; render(); const y=B.y||0; scrollTo({top:y}); requestAnimationFrame(()=>requestAnimationFrame(()=>scrollTo({top:y}))); setTimeout(()=>scrollTo({top:y}),120); return; }
   if(B.R){ setRange(B.R); S.vc=B.vc; } S.mode="verse"; S.rd=B.rd||"struct"; S.sv=B.sv||"tree"; render(); if(B.aid!=null){ setTimeout(()=>{ const el=document.querySelector(`.stl [data-sat="${B.aid}"]`)?.closest(".stl"); if(el){ el.scrollIntoView({block:"center"}); el.classList.add("flash"); setTimeout(()=>el.classList.remove("flash"),2200); } else scrollTo({top:B.y||0}); },60); } else scrollTo({top:B.y||0}); }
 /* ===== 발화 보기: BHSA domain/txt(원자료) + MILAL 묶음(판정) ===== */
 function speechView(b,c){ const vis=SD.ch.get(b+"-"+c)||[]; const atoms=[], seen=new Set();
