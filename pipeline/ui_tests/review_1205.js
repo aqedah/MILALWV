@@ -3,7 +3,7 @@ const { chromium, devices } = require('playwright'); const R = []; const ok = (n
 (async () => { const br = await chromium.launch(); const c = await br.newContext({ ...devices['Pixel 5'] }); await c.addInitScript(() => { try { localStorage.setItem('milal-tut-seen', '1'); localStorage.removeItem('milal-last-backup'); localStorage.removeItem('milal-bk-snooze'); } catch (e) {} });
   const pg = await c.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message)); const W = ms => pg.waitForTimeout(ms);
   await pg.goto('http://localhost:8765/index.html'); await pg.waitForFunction(() => typeof SD !== 'undefined' && SD && SD.L, null, { timeout: 60000 });
-  await pg.click('.bnav [data-nav="research"]');
+  await pg.click('.bnav [data-nav="research"]'); await pg.evaluate(() => { const g = document.querySelector('[data-rgate="ch"]'); g && g.click(); });
   const at = async (b, ch, side) => { await pg.evaluate(async ([b, ch, side]) => { await loadBook(b); setRange({ b, c1: ch, c2: ch }); const S = view.st; S.mode = 'start'; S.rtab = 'flow'; S.rtSide = side; S.rtOpen = null; render(); }, [b, ch, side]); await W(300); };
   // 1. 관련 낱말 0곳 — '없다'가 아니라는 풀이
   await at(32, 1, 'story'); await pg.waitForFunction(() => [...document.querySelectorAll('[data-rtcnt]')].every(e => !/…/.test(e.textContent)), null, { timeout: 20000 });

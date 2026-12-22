@@ -157,7 +157,7 @@ function nbBind(m){ const S=view.st; nbBindCommon(m); nbAside();
   if(S.mode!=="study") return;
   const mk=m.querySelector("#nbMake"); if(mk) mk.onclick=()=>{ const t=m.querySelector("#nbT").value.trim(); if(!t){ toast("제목을 적어 주세요."); return; } if(nbLoad().some(x=>x.title===t)){ toast("같은 제목의 연구가 있습니다."); return; }
     const R=nbParseRanges(m.querySelector("#nbR").value); if(R.err){ toast(R.err); return; } const now=Date.now(); const s={id:"s"+now.toString(36),title:t,q:m.querySelector("#nbQ").value.trim(),ranges:R,concl:"",open:"",apply:"",wn:[],created:now,updated:now};
-    if(nbPut(s)){ nbSetActive(s.id); toast("연구를 시작했습니다. 이제 쓰는 메모가 이 노트에 모입니다."); nbOpen(s.id); } };
+    if(nbPut(s)){ nbSetActive(s.id); S.wide=false; setRange({b:R[0].b,c1:R[0].c1,c2:R[0].c2},{user:1});   /* 노트의 본문이 곧 연구 범위 */ toast("연구를 시작했습니다. 이제 쓰는 메모가 이 노트에 모입니다."); nbOpen(s.id); } };
   const s=S.nbView?nbGet(S.nbView):null; if(!s) return; nbBindFields(m,s.id);
   const bl=m.querySelector("#nbList"); if(bl) bl.onclick=()=>nbOpen("");
   const on=m.querySelector("#nbOn"); if(on) on.onclick=()=>{ nbSetActive(s.id); render(); }; const off=m.querySelector("#nbOff"); if(off) off.onclick=()=>{ nbSetActive(""); render(); };

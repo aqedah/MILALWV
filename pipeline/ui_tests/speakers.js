@@ -15,7 +15,7 @@ const { chromium, devices } = require('playwright'); const OUT = (process.argv[2
   ok('아가 2:10–14: 여자의 말 안에서 인용된 남자의 말(안쪽 차례)', S.T.some(t => t[0] === '2:10' && t[1] === 2 && t[2] === '남자'), JSON.stringify(S.T.filter(t => t[1] === 2)));
   ok('아가 5:9 "너의 사랑하는 자가 무엇이…" — 그 사람 자신이 아니라 합창, 듣는 이 여자', S.T.some(t => t[0] === '5:9' && t[2] === '여럿(합창·무리)' && t[3] === '여자'));
   // 화면
-  await pg.evaluate(async () => { await loadBook(32); setRange({ b: 32, c1: 1, c2: 1 }); const S = view.st; S.mode = 'tool'; S.tool = '화자'; S.rmode = 'tool'; render(); }); await pg.click('.bnav [data-nav="research"]'); await pg.waitForFunction(() => document.querySelector('.spkturns'), null, { timeout: 20000 });
+  await pg.evaluate(async () => { await loadBook(32); setRange({ b: 32, c1: 1, c2: 1 }); const S = view.st; S.mode = 'tool'; S.tool = '화자'; S.rmode = 'tool'; render(); }); await pg.click('.bnav [data-nav="research"]'); await pg.evaluate(() => { const g = document.querySelector('[data-rgate="ch"]'); g && g.click(); }); await pg.waitForFunction(() => document.querySelector('.spkturns'), null, { timeout: 20000 });
   const sc = await pg.evaluate(() => ({ bars: [...document.querySelectorAll('.spkbar')].map(b => b.querySelector('.n').textContent + ':' + b.querySelector('b').textContent), turns: document.querySelectorAll('.spkt').length, rule: /성·수/.test(document.querySelector('#sToolRes').textContent) }));
   ok('화자 화면(요나 1장): 말하는 이별 막대(서술 240·요나 45·사공들 41·남자들 36·여호와 16·선장 15) + 말한 차례 9 + 찾은 규칙', sc.bars.join('|') === '서술(내레이터):240|요나:45|사공들:41|남자들:36|여호와:16|우두머리(선장):15' && sc.turns === 9 && sc.rule, JSON.stringify(sc));
   // 고치기 → 이 기기 → 보내기 파일

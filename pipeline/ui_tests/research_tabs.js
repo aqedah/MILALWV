@@ -3,17 +3,17 @@ const { chromium, devices } = require('playwright'); const OUT = (process.argv[2
 (async () => { const br = await chromium.launch(); const c = await br.newContext({ ...devices['Pixel 5'] }); await c.addInitScript(() => { try { localStorage.setItem('milal-tut-seen', '1'); } catch (e) {} });
   const pg = await c.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message)); const W = ms => pg.waitForTimeout(ms);
   await pg.goto('http://localhost:8765/index.html', { waitUntil: 'domcontentloaded' }); await pg.waitForFunction(() => typeof SD !== 'undefined' && SD && SD.L, null, { timeout: 60000 }); await W(800);
-  await pg.evaluate(async () => { await loadBook(32); setRange({ b: 32, c1: 1, c2: 1 }); view.st.wide = false; render(); }); await pg.click('.bnav [data-nav="research"]'); await W(400);
+  await pg.evaluate(async () => { await loadBook(32); setRange({ b: 32, c1: 1, c2: 1 }); view.st.wide = false; render(); }); await pg.click('.bnav [data-nav="research"]'); await pg.evaluate(() => { const g = document.querySelector('[data-rgate="ch"]'); g && g.click(); }); await W(400);
   const t0 = await pg.evaluate(() => ({ tabs: [...document.querySelectorAll('[data-rtab]')].map(b => b.textContent.trim()), sel: (document.querySelector('[data-rtab][aria-selected="true"]') || {}).textContent, tiles: [...document.querySelectorAll('.rgrid .rtile b')].map(b => b.textContent), svg: document.querySelectorAll('.rgrid .rtile svg').length, lead: document.querySelector('.rlead').textContent, nb: !!document.querySelector('.nbstart'), cols: getComputedStyle(document.querySelector('.rgrid')).gridTemplateColumns.split(' ').length }));
   ok('연구 첫 화면: 탭 3개(읽는 도구·낱말·문법 찾기·지도에서 보기), 처음은 읽는 도구', t0.tabs.join('|') === '읽는 도구|낱말·문법 찾기|지도에서 보기' && t0.sel.trim() === '읽는 도구', JSON.stringify(t0.tabs));
   ok('읽는 도구: 앱이 찾아 주는 것 5칸(반복·화자·장면·전환·인물, 휴대전화 3칸 배열·짧은 풀이) + 바탕이 되는 생각', t0.tiles.join('|') === '반복|화자|장면|전환|인물|바탕이 되는 생각' && t0.svg === 6 && t0.cols === 3, JSON.stringify(t0));
-  ok('읽는 도구 안내: "살펴볼 곳은 현재 요나 1장입니다. [범위 바꾸기]"', /살펴볼 곳은 현재 요나 1장입니다\. 범위 바꾸기/.test(t0.lead), t0.lead);
+  ok('읽는 도구 안내: "연구 범위는 현재 요나 1장입니다. [범위 바꾸기]"', /연구 범위는 현재 요나 1장입니다\. 범위 바꾸기/.test(t0.lead), t0.lead);
   ok('본문 연구 노트 입구가 다시 보임(2026-11-27 다시 켬)', t0.nb === true, String(t0.nb));
   await pg.screenshot({ path: OUT + 'rt_flow.png', fullPage: true });
   await pg.click('[data-rtab="find"]'); await W(300);
   const t1 = await pg.evaluate(() => ({ tiles: [...document.querySelectorAll('.rgrid .rtile b')].map(b => b.textContent), cols: getComputedStyle(document.querySelector('.rgrid')).gridTemplateColumns.split(' ').length, lead: document.querySelector('.rlead').textContent, kept: localStorage.getItem('milal-rtab') }));
   ok('낱말·문법 찾기: 3칸(문법·문장 모양 찾기 — 고급 검색과 합침, 넓게 · 낱말의 다른 용례 · 두 본문 비교)', t1.tiles.join('|') === '문법·문장 모양 찾기|낱말의 다른 용례|두 본문 비교' && t1.cols === 2 && t1.kept === 'find', JSON.stringify(t1));
-  ok('안내: "살펴볼 곳은 현재 요나 1장입니다. [범위 바꾸기]"', /살펴볼 곳은 현재 요나 1장입니다\. 범위 바꾸기/.test(t1.lead), t1.lead);
+  ok('안내: "연구 범위는 현재 요나 1장입니다. [범위 바꾸기]"', /연구 범위는 현재 요나 1장입니다\. 범위 바꾸기/.test(t1.lead), t1.lead);
   await pg.screenshot({ path: OUT + 'rt_find.png', fullPage: true });
   await pg.click('#rFree'); await W(400); const f = await pg.evaluate(() => ({ mode: view.st.mode, wide: view.st.wide, lead: document.querySelector('.qscope').textContent, cards: document.querySelectorAll('.qcard').length, lex: JSON.stringify(view.st.qc) }));
   ok('"구약 전체에서 새로 찾기" → 범위 없는(구약 전체) 빈 조건 카드에서 시작', f.mode === 'query' && f.wide && /구약 전체/.test(f.lead) && f.cards === 1 && /"c":\{\}/.test(f.lex), JSON.stringify(f));
@@ -31,7 +31,7 @@ const { chromium, devices } = require('playwright'); const OUT = (process.argv[2
   ok('지명 누르기 → 히브리어·확실성·지도 밖 안내·나오는 절(욘 1:3)·OpenBible 근거 링크', /תַּרְשִׁישׁ|תרשיש/.test(sh) && /추정 위치/.test(sh) && /지도 그림 밖/.test(sh) && /서쪽 지도 밖/.test(sh) && /욘 1:3/.test(sh) && /OpenBible/.test(sh), sh.slice(0, 200));
   await pg.click('#sheetRoot [data-plv]'); await W(500); ok('나오는 절 → 본문 그 절로', await pg.evaluate(() => view.st.mode === 'verse' && view.st.R.b === 32));
   // 경로가 있는 장(창 12) + 아벡 구별(삼상 4 vs 왕상 20)
-  await pg.evaluate(async () => { await loadBook(1); setRange({ b: 1, c1: 12, c2: 12 }); view.st.mode = 'start'; view.st.rmode = 'start'; render(); }); await pg.click('.bnav [data-nav="research"]'); await W(300);
+  await pg.evaluate(async () => { await loadBook(1); setRange({ b: 1, c1: 12, c2: 12 }); view.st.mode = 'start'; view.st.rmode = 'start'; render(); }); await pg.click('.bnav [data-nav="research"]'); await pg.evaluate(() => { const g = document.querySelector('[data-rgate="ch"]'); g && g.click(); }); await W(300);
   await pg.waitForFunction(() => window.__lmap && document.querySelectorAll('.rarrow').length > 0, null, { timeout: 30000 }); const g12 = await pg.evaluate(() => ({ rleg: (document.querySelector('.rleg') || {}).textContent, rows: [...document.querySelectorAll('.plrow b')].map(b => b.textContent) }));
   ok('창 12: CBSR 이동 경로(아브람)와 나오는 곳(세겜·벧엘·애굽 …)', /아브람/.test(g12.rleg || '') && g12.rows.includes('세겜') && g12.rows.includes('애굽'), JSON.stringify(g12));
   const ap = await pg.evaluate(async () => { await loadBook(9); await loadBook(11); const f = (b, c) => { const A = plInRange([[b, c, c]]); return A.pts.filter(e => PLD.P[e.pi][0] === '아벡').map(e => PLD.P[e.pi].slice(1, 3).join(',')); }; return { s4: f(9, 4), k20: f(11, 20) }; });

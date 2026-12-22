@@ -4,7 +4,7 @@ const { chromium, devices } = require('playwright'); const OUT = (process.argv[2
   const pg = await c.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message)); const W = ms => pg.waitForTimeout(ms);
   await pg.goto('http://localhost:8765/index.html'); await pg.waitForFunction(() => typeof SD !== 'undefined' && SD && SD.L, null, { timeout: 60000 });
   const at = async (b, ch) => { await pg.evaluate(async ([b, ch]) => { await loadBook(b); setRange({ b, c1: ch, c2: ch }); view.st.mode = 'start'; view.st.rtab = 'flow'; view.st.rtSide = null; view.st.rtOpen = null; view.st.rtFrame = false; render(); }, [b, ch]); await W(300); };
-  await pg.click('.bnav [data-nav="research"]'); await at(32, 1);
+  await pg.click('.bnav [data-nav="research"]'); await pg.evaluate(() => { const g = document.querySelector('[data-rgate="ch"]'); g && g.click(); }); await at(32, 1);
   const a = await pg.evaluate(() => ({ n1: RT_STORY.length, n2: RT_TALK.length, gen: document.querySelector('.rtgh b').textContent, note: (document.querySelector('.rtgnote') || {}).textContent, side: view.st.rtSide, rows: [...document.querySelectorAll('.rtrow .rtnm b')].map(b => b.textContent), chipG: [...document.querySelectorAll('.rtcg')].map(b => b.textContent), mini: document.querySelectorAll('.rmini .rtile').length }));
   ok('도구 23가지(이야기 13·대화 10), 책머리 이름 그대로', a.n1 === 13 && a.n2 === 10 && a.rows.join('|') === '열쇠말|반복|점층|대조|틀|서술 공식|전형장면|전환|해설|속마음|침묵|생략|아이러니', JSON.stringify(a.rows));
   ok('요나 1장: 장르 "이야기 · 예언" + 요나서 덧붙임, 이야기 쪽부터, 손에 드는 도구를 장르별로', a.gen === '이야기 · 예언' && /요나서는 예언서/.test(a.note) && a.side === 'story' && a.chipG.join('|') === '이야기|예언', JSON.stringify(a));
@@ -43,7 +43,7 @@ const { chromium, devices } = require('playwright'); const OUT = (process.argv[2
   ok("'한 본문에 여러 도구: 사 1:2–3' 다섯 줄, 줄마다 절 열기", ir.ex.length === 5 && ir.ex.every(x => /사 1:[23] 열기/.test(x)), JSON.stringify(ir.ex));
   await pg.click('.rtex [data-rtgo="23:1:1:3"]'); await W(500); const ev = await pg.evaluate(() => { const x = SD.V[view.st.rv]; return [x[0], x[1], x[2]].join(':'); }); ok('사 1:3 열기 → 이사야 1:3', ev === '23:1:3', ev);
   // 후보 수: 열왕기상 22장(이야기) — 서술 공식(즉위 공식 22:42) 후보가 있고, 해설·침묵 등은 숫자 또는 0
-  await pg.click('.bnav [data-nav="research"]'); await at(11, 22); await pg.click('[data-rtside="story"]'); await W(100); await pg.waitForFunction(() => [...document.querySelectorAll('[data-rtcnt]')].every(e => !/…/.test(e.textContent)), null, { timeout: 20000 });
+  await pg.click('.bnav [data-nav="research"]'); await pg.evaluate(() => { const g = document.querySelector('[data-rgate="ch"]'); g && g.click(); }); await at(11, 22); await pg.click('[data-rtside="story"]'); await W(100); await pg.waitForFunction(() => [...document.querySelectorAll('[data-rtcnt]')].every(e => !/…/.test(e.textContent)), null, { timeout: 20000 });
   const cn = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-rtcnt]')].map(e => [e.dataset.rtcnt, e.textContent + (e.classList.contains('zero') ? '(0)' : '')])));
   ok('도구 옆 관련 낱말 수(왕상 22장): 서술 공식 ≥1곳, 앱으로 찾기 있는 도구마다 "관련 낱말 N곳"', /관련 낱말 [1-9]\d*곳/.test(cn.narr) && Object.values(cn).every(v => /관련 낱말 \d+곳/.test(v)), JSON.stringify(cn));
   await pg.click('.rtrow[data-rtk="narr"] summary'); await W(100); const n1 = await pg.evaluate(() => document.querySelector('[data-rtn="narr:1"]').textContent);

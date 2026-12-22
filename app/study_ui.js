@@ -42,7 +42,7 @@ function renderResearchStart(){ const S=view.st, tab=rTab();
   let h=`<section class="sec"><h2 class="qtitle">무엇을 살펴볼까요?</h2>${window.nbStartHTML?nbStartHTML():""}<div class="rtabs" role="tablist">${R_TABS.map(([k,n,ic])=>`<button role="tab" aria-selected="${tab===k}" data-rtab="${k}">${RI(R_ICON[ic])}<span>${n}</span></button>`).join("")}</div>`;
   S.rtFrom=null; S.rtTool=null;
   if(tab==="flow") h+=window.renderReadTools?renderReadTools():"";
-  else if(tab==="find") h+=`<p class="lead rlead">살펴볼 곳은 <b>현재 ${esc(S.wide?"구약 전체":rChLabel())}</b>입니다. <button class="rhere" id="rPickScope">범위 바꾸기</button></p><p class="lead rsub">원문 자료(BHSA)에서 낱말·형태·문장 모양을 찾습니다.</p><div class="rgrid g2 rfind">${R_FINDT.map(rTile).join("")}</div><p class="lead rfoot">${S.wide?`<button class="mtog" id="rFreeOff">${esc(rChLabel())}에서만 찾기</button>`:`<button class="mtog" id="rFree">구약 전체에서 새로 찾기</button>`} <button class="mtog" id="rSaved">보관한 검색식</button></p>`;
+  else if(tab==="find") h+=`<p class="lead rlead">연구 범위는 <b>현재 ${esc(S.wide?"구약 전체":rChLabel())}</b>입니다. <button class="rhere" id="rPickScope">범위 바꾸기</button></p><p class="lead rsub">원문 자료(BHSA)에서 낱말·형태·문장 모양을 찾습니다.</p><div class="rgrid g2 rfind">${R_FINDT.map(rTile).join("")}</div><p class="lead rfoot">${S.wide?`<button class="mtog" id="rFreeOff">${esc(rChLabel())}에서만 찾기</button>`:`<button class="mtog" id="rFree">구약 전체에서 새로 찾기</button>`} <button class="mtog" id="rSaved">보관한 검색식</button></p>`;
   else h+=window.renderMapTab?renderMapTab():"";
   return h+`</section>`; }
 /* UX 시안: 낱말 찾기 첫 화면에 이 범위에서 자주 나오는 낱말 5개를 보기로 — 누르면 바로 그 낱말의 용례 */
@@ -80,17 +80,17 @@ const sfzHTML=()=>`<div class="sfz"><button class="s" data-sfz="-1" aria-label="
 function rBookLast(b){ const B=SD.book[b]; return B?Math.max(...B.chs):1; }
 function rScopeLabel(){ const S=view.st; if(S.wide&&(S.mode==="query"||(S.mode==="start"&&rTab()==="find"))) return "구약 전체"; if(S.mode==="word"&&!ux2()&&S.wwide!==false) return "구약 전체"; const R=S.R; if(!R) return ""; if(rHasV(R)) return rTxt(R); const u=R.b===19?"편":"장"; return R.c1===1&&R.c2===rBookLast(R.b)?`${PLAN.full[R.b-1]} 전체`:`${PLAN.full[R.b-1]} ${R.c1===R.c2?R.c1:R.c1+"–"+R.c2}${u}`; }
 function rScopeHTML(){ return ""; /* 2026-10-21: 범위는 위 주소 단추에서(연구 탭에서는 '이 장/이 책 전체/구약 전체' 고르기) */ const S=view.st; return `<div class="rscope"><button class="rscopeb" id="rScope">찾는 곳: <b>${esc(rScopeLabel())}</b> ▾</button>${S.mode==="tool"&&S.wide?`<small>흐름 도구는 한 책 안에서만 봅니다</small>`:""}</div>`; }
-/* 범위 고르기 시트(2026-12-22: 연구 탭 어디서나 이것 하나). '이 장만'은 본문 탭에서 읽던 장(S.lastRead), '아까 범위로'는 바로 전에 고른 범위.
+/* 연구 범위 시트(2026-12-22: 연구 탭 어디서나 이것 하나). 본문 탭에서 읽는 곳(S.TR)과는 따로 정한다. '아까 범위로'는 바로 전에 고른 범위.
    '구약 전체'는 그것을 실제로 쓰는 곳(찾기)에서만 보인다 — 읽는 도구·지도는 고른 본문 안만 본다 */
-function rScopeOpen(){ const S=view.st, R=S.R, b=R.b, LR=S.lastRead, inR=c=>c>=R.c1&&c<=R.c2, c=LR&&LR.b===b&&inR(LR.c)?LR.c:inR(S.vc)?S.vc:R.c1, last=rBookLast(b), u=b===19?"편":"장";
-  const noAll=S.mode==="tool"||(S.mode==="start"&&rTab()!=="find"), same=(x,y)=>JSON.stringify(rSpan(x))===JSON.stringify(rSpan(y)), one={b,c1:c,c2:c}, book={b,c1:1,c2:last};
+function rScopeOpen(){ const S=view.st, R=S.R, b=R.b, u=b===19?"편":"장", last=rBookLast(b), t=S.TR&&ux2()?{b:S.TR.R.b,c:S.TR.vc}:{b,c:R.c1}, tu=t.b===19?"편":"장";
+  const noAll=S.mode!=="query"&&!(S.mode==="start"&&rTab()==="find"), same=(x,y)=>JSON.stringify(rSpan(x))===JSON.stringify(rSpan(y)), one={b:t.b,c1:t.c,c2:t.c}, book={b,c1:1,c2:last};
   let prev=!noAll&&S.wide?R:S.prevRange; if(prev&&(same(prev,one)||same(prev,book)||(same(prev,R)&&(noAll||!S.wide)))) prev=null;
-  sheet(noAll?"살펴볼 곳":"찾는 곳",`<div class="snlist">${[...(prev?[["prev",`아까 범위로 — ${rTxt(prev)}`]]:[]),["ch",`이 ${u}만 — ${PLAN.full[b-1]} ${c}${u}`],["book",`이 책 전체 — ${PLAN.full[b-1]} 1–${last}${u}`],...(noAll?[]:[["all","구약 전체 — 39권"]]),["verse",`절까지 정하기… — ${PLAN.full[b-1]} ${R.c1===R.c2?R.c1:R.c1+"–"+R.c2}${u}의 몇 절부터 몇 절까지`],["pick","다른 책·장 고르기…"]].map(([k,n])=>`<button class="snjump" data-rsc="${k}"><b>${esc(n)}</b></button>`).join("")}</div><p class="lead" style="margin-top:8px">${noAll?"읽는 도구와 지도는 고른 본문 안을 봅니다. 구약 전체에서 찾으려면 '낱말·문법 찾기' 칸으로 가세요.":"만들어 둔 조건은 그대로 있습니다. '낱말의 다른 용례'는 이 범위와 상관없이 늘 구약 전체에서 찾습니다."}</p>${window.qcJobHTML?qcJobHTML():""}`);
+  sheet("연구 범위",`<div class="snlist">${[...(prev?[["prev",`아까 범위로 — ${rTxt(prev)}`]]:[]),["ch",`본문에서 읽는 곳 — ${PLAN.full[t.b-1]} ${t.c}${tu}`],["book",`이 책 전체 — ${PLAN.full[b-1]} 1–${last}${u}`],...(noAll?[]:[["all","구약 전체 — 39권"]]),["verse",`절까지 정하기… — ${PLAN.full[b-1]} ${R.c1===R.c2?R.c1:R.c1+"–"+R.c2}${u}의 몇 절부터 몇 절까지`],["chap",`${PLAN.full[b-1]}의 다른 ${u} 고르기…`],["pick","다른 책·장 고르기… (구약 39권)"]].map(([k,n])=>`<button class="snjump" data-rsc="${k}"><b>${esc(n)}</b></button>`).join("")}</div><p class="lead" style="margin-top:8px">${noAll?"읽는 도구와 지도는 고른 본문 안을 봅니다. 구약 전체에서 찾으려면 '낱말·문법 찾기' 칸으로 가세요.":"만들어 둔 조건은 그대로 있습니다. '낱말의 다른 용례'는 이 범위와 상관없이 늘 구약 전체에서 찾습니다."}</p>${window.qcJobHTML?qcJobHTML():""}`);
   document.querySelectorAll("#sheetRoot [data-rjob]").forEach(x=>x.onclick=()=>{ document.getElementById("sheetRoot").innerHTML=""; const [a,z]=x.dataset.rjob.split("-").map(Number); qcJob(a,z); });
   document.querySelectorAll("#sheetRoot [data-rsc]").forEach(x=>x.onclick=()=>{ const k=x.dataset.rsc; document.getElementById("sheetRoot").innerHTML="";
-    if(k==="pick"){ S.pick=true; S.pk={b,c1:null,c2:null}; render(); scrollTo({top:0}); return; }
+    if(k==="pick"||k==="chap"){ S.pick=true; S.pk={b:k==="chap"?b:null,c1:null,c2:null};   /* 2026-12-22 목사님: '다른 책·장'은 39권 고르기부터 */ render(); scrollTo({top:0}); return; }
     if(k==="verse"){ S.pick=true; S.pk={b,c1:R.c1,c2:R.c2,v1:R.v1||null,v2:R.v2||null}; render(); setTimeout(()=>document.getElementById("pkV1")?.scrollIntoView({block:"center"}),50); return; }
-    if(k==="all") S.wide=true; else { S.wide=false; const go=()=>{ setRange(k==="prev"?{...prev}:k==="ch"?one:book,{user:1}); render(); }; if(k==="prev"&&!SD.loaded.has(prev.b)){ loadBook(prev.b).then(go); return; } go(); return; } render(); }); }
+    if(k==="all") S.wide=true; else { S.wide=false; setRange(k==="prev"?prev:k==="ch"?one:book,{user:1}); render(); return; } render(); }); }
 /* 본문에서 '이 원어로 검색' → 다 보면 본문의 그 자리로 돌아간다(✕·'본문으로' 단추·휴대전화 뒤로 가기) */
 function wordFromText(li,vi){ const S=view.st; if(S.mode==="verse"){ S.fromText={R:{...S.R},vc:S.vc,rv:S.rv,rw:S.rw,rd:S.rd,y:scrollY,back:S.back||null,ref:vi!=null?sRef(vi):S.rw!=null&&SD.vOf?sRef(SD.vOf[S.rw]):rLabel(S.R)}; S.back=null; }
   S.wwide=true; S.mode="word"; S.lex=li; S.dom=""; S.vs=""; S.vt=""; S.q=""; S.more=1; S.wbook=null; if(S.fromText){ try{ history.pushState({milal:"word"},""); }catch(e){} } render(); scrollTo({top:0}); }
@@ -220,18 +220,42 @@ function stRangeLabel(){ const sp=stSpans(); if(!sp) return "구약 전체"; ret
 function todayOT(){ return null; } /* 통독 일정이 없으므로 늘 없음 */
 function saveRange(R){ try{ localStorage.setItem("milal-study-range",JSON.stringify(R)); }catch(e){} }
 function lastRange(){ try{ const R=JSON.parse(localStorage.getItem("milal-study-range")||"null"); return R&&R.b>=1&&R.b<=39?R:null; }catch(e){ return null; } }
-/* 2026-12-22: opt.user = 사용자가 연구 탭에서 범위를 고름 → 바로 전 범위를 기억하고(S.prevRange), 새 범위 안에 읽던 장이 있으면 본문은 그 장에 머문다.
-   검색 결과 열기·돌아가기 같은 앱 안의 이동은 기록하지 않는다. 본문 탭에서 범위를 고르면 첫 장부터 */
-function setRange(R,opt){ const S=view.st, old=S.R, LR=S.lastRead; let vc=R.c1;
-  if(opt&&opt.user){ if(old&&JSON.stringify(rSpan(old))!==JSON.stringify(rSpan(R))) S.prevRange={...old}; if(S.mode!=="verse"&&LR&&LR.b===R.b&&LR.c>=R.c1&&LR.c<=R.c2) vc=LR.c; }
-  S.home=false; S.R=R; S.vc=vc; S.entered=true; S.pick=false; S.pk=null; S.more=1; saveRange(R); const L=SD&&spanVerses([[R.b,R.c1,R.c2]]); if(L&&L.length&&!L.includes(S.vi)) S.vi=L[0]; S.sel=-1;
+/* 2026-12-22 목사님: 연구 탭은 본문 탭과 따로 움직인다.
+   · 본문·구조 탭에서 읽는 곳 = S.TR{R,vc} (milal-study-range), 연구 범위 = S.RR (milal-research-range). 화면에 쓰는 S.R은 지금 탭의 것.
+   · 탭을 바꾸면 rSideSync가 S.R을 바꿔 끼운다. 다만 그 사이에 범위를 일부러 정했으면(S.R 객체가 바뀜: 결과에서 절 열기·돌아가기·노트에서 도구 열기) 그것을 쓴다.
+   · 연구 범위를 아직 안 정했으면(S.resSet=false) 읽는 도구·찾기·지도 앞에 '어디를 연구할까요?'를 먼저 보인다.
+   · 연구 결과에서 잠깐 연 절(S.back이 있음)은 '읽는 곳'으로 치지 않는다 */
+const RES_KEY="milal-research-range";
+function researchRange(){ const S=view.st; if(S.RR===undefined){ S.RR=null; try{ const R=JSON.parse(localStorage.getItem(RES_KEY)||"null"); if(R&&R.b>=1&&R.b<=39) S.RR=R; }catch(e){} } return S.RR; }
+function rSideSync(){ const S=view.st; if(!ux2()) return; const side=S.mode==="verse"?"text":RESEARCH_MODES.includes(S.mode)?"res":""; if(!side) return;
+  const moved=S.R!==S.sideR;
+  if(side==="res"){ if(S.keepRs!==undefined) S.resSet=S.keepRs; else if(moved) S.resSet=true; else if(S.side!=="res"){ const RR=researchRange(); S.resSet=!!RR; if(RR) S.R={...RR}; } }
+  else if(!moved&&S.side==="res"&&S.TR){ S.R={...S.TR.R}; S.vc=S.TR.vc; S.back=null; }
+  S.keepRs=undefined; S.side=side; S.sideR=S.R;
+  if(side==="res"){ if(S.resSet){ S.RR={...S.R}; try{ localStorage.setItem(RES_KEY,JSON.stringify(S.RR)); }catch(e){} } }
+  else if(!S.back||S.back.read){ const c=S.vc>=S.R.c1&&S.vc<=S.R.c2?S.vc:S.R.c1; S.TR={R:{...S.R},vc:c}; saveRange(S.R); } }
+/* 연구 범위 정하기(처음 한 번). 정하면 다음에 열어도 그 범위로 이어진다 */
+function researchGate(){ const S=view.st, t=S.TR||{R:S.R,vc:S.vc||S.R.c1}, b=t.R.b, u=b===19?"편":"장", RC=recentRanges();
+  return `<section class="sec rgate"><h2 class="qtitle">어디를 연구할까요?</h2>${window.nbStartHTML?nbStartHTML():""}<p class="lead">연구 범위를 먼저 정해 주세요. 본문 탭에서 다른 곳을 읽어도 이 범위는 그대로 있습니다. 나중에 [범위 바꾸기]로 바꿀 수 있습니다.</p>
+    <div class="snlist">${[["pick","책·장 고르기… (구약 39권)"],["ch",`본문에서 읽는 곳 — ${PLAN.full[b-1]} ${t.vc}${u}`],["book",`그 책 전체 — ${PLAN.full[b-1]} 1–${rBookLast(b)}${u}`],["all","구약 전체에서 낱말·문법 찾기"]].map(([k,n])=>`<button class="snjump" data-rgate="${k}"><b>${esc(n)}</b></button>`).join("")}</div>
+    ${RC.length?`<span class="label" style="margin-top:14px">최근 본 곳</span><div class="achips">${RC.map(R=>`<button class="achip" data-rgr='${JSON.stringify(R)}'>${esc(rLabel(R))}</button>`).join("")}</div>`:""}</section>`; }
+function bindResearchGate(m){ const S=view.st, go=R=>{ S.wide=false; setRange(R,{user:1}); render(); scrollTo({top:0}); };
+  m.querySelectorAll("[data-rgr]").forEach(x=>x.onclick=()=>go(JSON.parse(x.dataset.rgr)));
+  m.querySelectorAll("[data-rgate]").forEach(x=>x.onclick=()=>{ const k=x.dataset.rgate, t=S.TR||{R:S.R,vc:S.vc||S.R.c1}, b=t.R.b;
+    if(k==="pick"){ S.pick=true; S.pk={b:null,c1:null,c2:null}; render(); scrollTo({top:0}); return; }
+    if(k==="all"){ setRange({b,c1:1,c2:rBookLast(b)},{user:1}); S.wide=true; if(S.mode!=="query"){ S.mode="start"; S.rmode="start"; S.rtab="find"; } render(); scrollTo({top:0}); return; }
+    go(k==="ch"?{b,c1:t.vc,c2:t.vc}:{b,c1:1,c2:rBookLast(b)}); }); }
+/* opt.user = 사용자가 연구 범위를 고름 → 바로 전 범위를 기억한다(S.prevRange, '아까 범위로') */
+function setRange(R,opt){ const S=view.st, old=S.R;
+  if(opt&&opt.user&&S.mode!=="verse"&&old&&(S.resSet||!ux2())&&JSON.stringify(rSpan(old))!==JSON.stringify(rSpan(R))) S.prevRange={...old};
+  S.home=false; S.R={...R}; S.vc=R.c1; S.entered=true; S.pick=false; S.pk=null; S.more=1; if(!ux2()) saveRange(R); const L=SD&&spanVerses([[R.b,R.c1,R.c2]]); if(L&&L.length&&!L.includes(S.vi)) S.vi=L[0]; S.sel=-1;
   try{ let rc=JSON.parse(localStorage.getItem("milal-study-recent")||"[]")||[]; rc=[R,...rc.filter(x=>!(x.b===R.b&&x.c1===R.c1&&x.c2===R.c2))].slice(0,6); localStorage.setItem("milal-study-recent",JSON.stringify(rc)); }catch(e){} }
 function recentRanges(){ try{ return (JSON.parse(localStorage.getItem("milal-study-recent")||"[]")||[]).filter(x=>x&&x.b>=1&&x.b<=39); }catch(e){ return []; } }
 /* '왕상 18', '왕상18', '창 22:1', '열왕기상 18장' */
 function parseStudyRef(q){ q=String(q||"").replace(/\s+/g," ").trim(); const m=q.match(/^(.+?)\s*(\d+)\s*(?:장|편)?(?:\s*[:：]\s*(\d+))?/); if(!m) return null;
   const nm=m[1].replace(/\s/g,""); let b=PLAN.full.findIndex(x=>x===nm)+1; if(!b) b=PLAN.abbr.findIndex(x=>x===nm)+1; if(!b) b=PLAN.full.findIndex(x=>x.startsWith(nm))+1;
   if(!b) return {err:"책 이름을 찾지 못했습니다."}; if(b>39) return {err:"지금은 구약만 됩니다."}; const c=+m[2]; if(!SD.book[b].chs.has(c)) return {err:`${PLAN.full[b-1]}에는 ${c}${b===19?"편":"장"}이 없습니다.`}; return {b,c,v:m[3]?+m[3]:0}; }
-function chStep(dir){ const S=view.st, b=S.R.b, chs=[...SD.book[b].chs].sort((x,y)=>x-y); const cur=S.mode==="verse"?(S.vc||S.R.c1):(dir<0?S.R.c1:S.R.c2); const k=chs.indexOf(cur)+dir; if(k<0||k>=chs.length) return; const c=chs[k];
+function chStep(dir){ const S=view.st; if(ux2()&&S.side==="res"&&!S.resSet&&S.mode!=="notes") return; const b=S.R.b, chs=[...SD.book[b].chs].sort((x,y)=>x-y); const cur=S.mode==="verse"?(S.vc||S.R.c1):(dir<0?S.R.c1:S.R.c2); const k=chs.indexOf(cur)+dir; if(k<0||k>=chs.length) return; const c=chs[k];
   if(S.mode==="verse"&&c>=S.R.c1&&c<=S.R.c2){ S.vc=c; } else { const m=S.mode; setRange({b,c1:c,c2:c}); S.mode=m; } }
 function openAddr(){ const S=view.st, T=todayOT(), RC=recentRanges();
   const chip=(R,lab)=>`<button class="achip" data-ar='${JSON.stringify(R)}'>${esc(lab||rLabel(R))}</button>`;
@@ -239,7 +263,7 @@ function openAddr(){ const S=view.st, T=todayOT(), RC=recentRanges();
    <div class="achips">${RC.length?`<span class="achip off">최근 본 곳</span>`:""}${RC.map(R=>chip(R)).join("")}</div>
    ${BOOK_GRP.map(([g,a,z])=>`<div class="pkgrp">${g}</div><div class="pkbooks">${Array.from({length:z-a+1},(_,i)=>a+i).map(b=>`<button data-ab="${b}">${esc(PLAN.full[b-1])}</button>`).join("")}</div>`).join("")}<div id="aCh"></div>`);
   const root=document.getElementById("sheetRoot"), close=()=>{ root.innerHTML=""; };
-  const go=(R,v)=>{ close(); const m=S.mode==="theory"?"verse":S.mode; setRange(R); S.mode=m; S.scrollV=v||0; render(); scrollTo({top:0}); };
+  const go=(R,v)=>{ close(); const m=S.mode==="theory"?"verse":S.mode; setRange(R); if(S.back) S.back.read=1; S.mode=m; S.scrollV=v||0; render(); scrollTo({top:0}); };
   root.querySelectorAll("[data-ar]").forEach(b=>b.onclick=()=>go(JSON.parse(b.dataset.ar)));
   const inp=root.querySelector("#aIn"), msg=root.querySelector("#aMsg"), sub=()=>{ const r=parseStudyRef(inp.value); if(!r){ msg.textContent="책과 장을 넣어 주세요. 예: 왕상 18"; return; } if(r.err){ msg.textContent=r.err; return; } go({b:r.b,c1:r.c,c2:r.c},r.v); };
   root.querySelector("#aGo").onclick=sub; inp.onkeydown=e=>{ if(e.key==="Enter") sub(); };
@@ -253,7 +277,7 @@ function openStudyInfo(){ const tab=typeof navOf==="function"?navOf():"struct";
     <p><b>낱말 뜻·문법</b> — 절 오른쪽 아래의 <b>원어</b> 단추를 누르면 그 절의 낱말이 하나씩 펼쳐지고, 낱말을 누르면 뜻·꼴·문장 속 역할이 나옵니다.</p>
     <p><b>표시와 메모</b> — 히브리어나 번역 글자를 길게 눌러 끌어 고르면 아래에 도구 줄이 나옵니다. 형광펜(네 가지 색)·밑줄·괄호·복사·메모를 고르세요. 장 전체에 쓰는 메모는 <b>구간 메모</b>입니다. 표시가 거슬리면 <b>표시 숨기기</b>.</p>
     <p><b>글자 크기</b> — 가− / 가+. 번역본·히브리어 모음 숨기기·밝기는 오른쪽 위 ☰ 메뉴에 있습니다.</p></div>`],
-   research:["연구 탭 쓰는 법",`<div class="theory"><p>연구 탭은 위에서 고른 범위(지금 보는 책·장)를 원문으로 살핍니다. 위의 세 갈래에서 고르세요.</p>
+   research:["연구 탭 쓰는 법",`<div class="theory"><p>연구 탭은 따로 정한 <b>연구 범위</b>를 원문으로 살핍니다. 본문 탭에서 다른 곳을 읽어도 연구 범위는 그대로입니다. 바꾸려면 위의 범위 이름이나 [범위 바꾸기]를 누르세요. 위의 세 갈래에서 고르세요.</p>
     <p><b>읽는 도구</b> — 이 본문의 장르와 손에 드는 도구, 앱이 찾아 주는 것(반복·화자·장면·전환·인물), 이야기·대화를 읽는 도구(가이드북 책머리 23가지). 도구를 누르면 설명·표시·보기가 펼쳐지고, '앱으로 찾기'가 있는 도구는 원문에서 그 모양을 찾아 줍니다.</p>
     <p><b>낱말·문법 찾기</b> — 문법·문장 모양 찾기(카드로 쉽게, 상자·검색식으로 깊이), 낱말의 다른 용례, 두 본문 비교.</p>
     <p><b>지도에서 보기</b> — 이 범위에 나오는 땅이름을 지도에 보여 줍니다.</p>
@@ -284,7 +308,7 @@ function hitList(hits,more,emptyMsg){
   return h; }
 /* 새 화면: 낱말의 쓰임을 책별로 — 책을 누르면 그 책의 절들. 지금 보던 책을 맨 위에 */
 function wordByBookHTML(H,cnt){ const S=view.st, B=new Map(); for(const [vi,set] of H){ const b=SD.V[vi][0]; const e=B.get(b)||B.set(b,{n:0,v:0}).get(b); e.n+=set.size; e.v++; }
-  const cur=S.R&&S.R.b; const L=[...B.entries()].sort((a,b)=>(b[0]===cur)-(a[0]===cur)||a[0]-b[0]); const mx=Math.max(1,...L.map(x=>x[1].n)); if(S.wbook!=null&&!B.has(S.wbook)) S.wbook=null;
+  const cur=view.st.fromText&&view.st.fromText.R?view.st.fromText.R.b:(S.R&&S.R.b); const L=[...B.entries()].sort((a,b)=>(b[0]===cur)-(a[0]===cur)||a[0]-b[0]); const mx=Math.max(1,...L.map(x=>x[1].n)); if(S.wbook!=null&&!B.has(S.wbook)) S.wbook=null;
   return `<p class="lead"><b>구약 전체</b>에서 ${cnt.toLocaleString()}번 · ${B.size}권 · ${H.size.toLocaleString()}절 — 책을 누르면 그 책의 구절이 펼쳐집니다</p><div class="wbooks">${L.map(([b,e])=>{ const on=S.wbook===b; let sub="";
     if(on){ const Hb=new Map([...H].filter(([vi])=>SD.V[vi][0]===b)); sub=`<div class="wbookhits">${hitList(Hb,S.more)}</div>`; }
     return `<div class="wbook${on?" on":""}"><button class="wbookb" data-wbk="${b}"><span class="n">${esc(PLAN.full[b-1])}${b===cur?" <small>(지금 보는 책)</small>":""}</span><span class="bar"><i style="width:${Math.max(4,e.n/mx*100)}%"></i></span><b>${e.n}</b><i>${on?"▴":"▾"}</i></button>${sub}</div>`; }).join("")}</div>`; }
@@ -376,7 +400,7 @@ function rangeBox(){ const S=view.st; if(ux2()) return ""; if(!(S.mode==="word"|
 const BOOK_GRP=[["율법서",1,5],["역사서",6,17],["시가서",18,22],["선지서",23,39]];
 function pickerHTML(){ const S=view.st, pk=S.pk ||= {b:null,c1:null,c2:null};
   const back=S.R?`<button class="sback" data-pkcancel="1">← 돌아가기</button>`:"";
-  if(!pk.b) return `<section class="sec">${back}<p class="lead">살펴볼 책을 고르세요.</p>${BOOK_GRP.map(([g,a,z])=>`<div class="pkgrp">${g}</div><div class="pkbooks">${Array.from({length:z-a+1},(_,i)=>a+i).map(b=>`<button data-pkb="${b}">${esc(PLAN.full[b-1])}</button>`).join("")}</div>`).join("")}${S.R?`<button class="sbtn ghost" data-pkcancel="1">돌아가기</button>`:""}</section>`;
+  if(!pk.b) return `<section class="sec">${back}<p class="lead">살펴볼 책을 고르세요.</p>${BOOK_GRP.map(([g,a,z])=>`<div class="pkgrp">${g}</div><div class="pkbooks">${Array.from({length:z-a+1},(_,i)=>a+i).map(b=>`<button data-pkb="${b}"${S.R&&S.R.b===b?' class="on" aria-current="true"':""}>${esc(PLAN.full[b-1])}</button>`).join("")}</div>`).join("")}${S.R?`<button class="sbtn ghost" data-pkcancel="1">돌아가기</button>`:""}</section>`;
   const chs=[...SD.book[pk.b].chs].sort((a,b)=>a-b), u=pk.b===19?"편":"장";
   const lo=pk.c1!=null&&pk.c2!=null?Math.min(pk.c1,pk.c2):pk.c1, hi=pk.c1!=null&&pk.c2!=null?Math.max(pk.c1,pk.c2):pk.c1;
   return `<section class="sec">${back}<button class="pktitle pkbookbtn" id="pkBook" title="다른 책 고르기">${esc(PLAN.full[pk.b-1])} <i>▾</i><small>책 바꾸기</small></button><p class="lead" style="margin:0 0 8px">시작 ${u} → 끝 ${u}을 차례로 누르세요. 같은 ${u}을 두 번 누르면 그 한 ${u}만 고릅니다.</p>
@@ -399,21 +423,23 @@ function renderStudy(){
   if(!SD){ studyLoad((lastRange()||{b:1}).b); return h+`</section><section class="sec"><p class="lead">${SDerr?esc(SDerr):"원문 자료를 내려받는 중입니다."}</p>${SDerr?`<button class="sbtn" id="sdRetry">다시 시도</button>`:""}</section>`; }
   if(S.pick) return h+`</section>`+pickerHTML();
   if(!S.entered||!S.R){ const m=S.mode; setRange(lastRange()||{b:1,c1:1,c2:1}); S.mode=m&&m!=="verse"?m:"verse"; }
+  rSideSync();
   if(RESEARCH_MODES.includes(S.mode)) S.rmode=S.mode;
   if(!SD.loaded.has(S.R.b)){ loadBook(S.R.b).then(()=>render()).catch(()=>{ SDerr=`${PLAN.full[S.R.b-1]} 자료를 내려받지 못했습니다.`; render(); });
     return h+`</section><section class="sec"><p class="lead">${SDerr?esc(SDerr):PLAN.full[S.R.b-1]+" 자료를 내려받는 중…"}</p></section>`; }
   const needAll=S.mode==="query"||(S.mode==="word"&&S.lex!=null); if(needAll&&!SD.allLoaded){ ensureAll().then(()=>render()).catch(()=>{}); }
   if((S.mode==="word"||(S.mode==="verse"&&S.rv>=0))&&!SD.LK) lexKoLoad(); if((S.mode==="word"||(S.mode==="verse"&&S.rv>=0))&&!TB) tbeshLoad();
   const T=todayOT(), isT=T&&T.b===S.R.b&&T.c1===S.R.c1&&T.c2===S.R.c2;
-  h+=`<div class="sbar"><button class="iconbtn" id="sCPrev" aria-label="앞 장">‹</button><button class="saddr" id="sAddr">${esc(ux2()&&["start","tool","query"].includes(S.mode)?rScopeLabel():`${PLAN.abbr[S.R.b-1]} ${S.R.c1===S.R.c2?S.R.c1:S.R.c1+"–"+S.R.c2}${S.R.b===19?"편":"장"}`)} <i>▾</i></button><button class="iconbtn" id="sCNext" aria-label="다음 장">›</button>${S.mode==="verse"&&rdMode()==="struct"?`<button class="iconbtn sfa${S.foldAll?" on":""}" id="sFoldAll" title="말 모두 접기/펼치기" aria-label="말 모두 접기">⇕</button>`:""}<button class="iconbtn" id="sInfo" aria-label="보는 법">ⓘ</button></div></section>`;
+  h+=`<div class="sbar"><button class="iconbtn" id="sCPrev" aria-label="앞 장"${ux2()&&S.side==="res"&&!S.resSet&&S.mode!=="notes"?" disabled":""}>‹</button><button class="saddr" id="sAddr">${esc(ux2()&&S.side==="res"&&S.mode!=="notes"?(S.resSet?rScopeLabel():"연구 범위 정하기"):`${PLAN.abbr[S.R.b-1]} ${S.R.c1===S.R.c2?S.R.c1:S.R.c1+"–"+S.R.c2}${S.R.b===19?"편":"장"}`)} <i>▾</i></button><button class="iconbtn" id="sCNext" aria-label="다음 장"${ux2()&&S.side==="res"&&!S.resSet&&S.mode!=="notes"?" disabled":""}>›</button>${S.mode==="verse"&&rdMode()==="struct"?`<button class="iconbtn sfa${S.foldAll?" on":""}" id="sFoldAll" title="말 모두 접기/펼치기" aria-label="말 모두 접기">⇕</button>`:""}<button class="iconbtn" id="sInfo" aria-label="보는 법">ⓘ</button></div></section>`;
   if(T&&!isT&&!S.todayHide) h+=`<button class="stoday" id="sGoToday">오늘 본문 · ${esc(rLabel(T))}으로 가기 ›</button>`;
   if(window.nbBarHTML&&(S.mode==="verse"||RESEARCH_MODES.includes(S.mode))) h+=nbBarHTML();
+  if(ux2()&&!S.resSet&&["start","tool","query"].includes(S.mode)) return h+researchGate();
   if(ux2()&&S.mode==="start") return h+renderResearchStart();
   if(RESEARCH_MODES.includes(S.mode)) h+=ux2()?`<div class="rback"><button class="mtog back" id="rStart">← 연구 시작</button> <b>${esc(S.mode==="tool"&&S.tool?S.tool+" · "+(ST_TOOLS.find(x=>x[0]===S.tool)||[])[1]:rModeName(S.mode))}</b></div>${["tool","word","query"].includes(S.mode)?rScopeHTML():""}`:`<div class="seg smode rseg" role="tablist">${[["tool","도구"],["word","낱말"],["query","검색식"],["compare","비교"],["theory","이론"]].map(([k,n])=>`<button role="tab" aria-checked="${S.mode===k}" data-smode="${k}">${n}</button>`).join("")}</div>`;
   if(S.mode==="theory") return h+renderTheory();
   if(S.mode==="study") return h+(window.nbPage?nbPage():"");
   if(S.mode==="notes") return h+notesPage();
-  if(S.mode==="verse"){ const chs=[...SD.book[S.R.b].chs].filter(c=>c>=S.R.c1&&c<=S.R.c2).sort((x,y)=>x-y); const vc=chs.includes(S.vc)?S.vc:chs[0]; S.vc=vc; S.lastRead={b:S.R.b,c:vc}; const k=chs.indexOf(vc), multi=chs.length>1, u=S.R.b===19?"편":"장", rd=rdMode();
+  if(S.mode==="verse"){ const chs=[...SD.book[S.R.b].chs].filter(c=>c>=S.R.c1&&c<=S.R.c2).sort((x,y)=>x-y); const vc=chs.includes(S.vc)?S.vc:chs[0]; S.vc=vc; const k=chs.indexOf(vc), multi=chs.length>1, u=S.R.b===19?"편":"장", rd=rdMode();
     h+=`<section class="sec"><div class="schrow">${multi?`<button class="iconbtn" id="sVcP" aria-label="앞 장"${k<=0?" disabled":""}>‹</button>`:""}${ux2()&&!multi?"":`<h3 class="sch">${esc(PLAN.full[S.R.b-1])} ${vc}${u}${multi?` <small>${k+1} / ${chs.length}</small>`:""}</h3>`}${multi?`<button class="iconbtn" id="sVcN" aria-label="다음 장"${k>=chs.length-1?" disabled":""}>›</button>`:""}</div>
       ${ux2()&&rd==="read"?"":`<div class="svrow">${rd==="struct"?`<div class="seg svm ${ux2()&&!expertOn()?"":"sv3"}">${[["tree","계층"],["speech","발화"],["map",ux2()?"MILAL 관계 그림":"지도"]].filter(([x])=>x!=="map"||!ux2()||expertOn()).map(([x,n])=>`<button aria-checked="${(S.sv||"tree")===x}" data-ssv="${x}">${n}</button>`).join("")}</div>`:`<span></span>`}${sfzHTML()}</div>`}
       ${rd==="read"?readView(S.R.b,vc):((S.sv||"tree")==="map"?unitMapView(S.R.b):structHead(S.R.b)+((S.sv||"tree")==="speech"?speechView(S.R.b,vc):structView(S.R.b,vc,true)))}
@@ -456,7 +482,7 @@ function bindStudy(m){
   const pv1=document.getElementById("pkV1"), pv2=document.getElementById("pkV2"); if(pv1) pv1.onchange=()=>{ S.pk.v1=+pv1.value; }; if(pv2) pv2.onchange=()=>{ S.pk.v2=+pv2.value; };
   const pkg=document.getElementById("pkGo"); if(pkg) pkg.onclick=()=>{ const pk=S.pk; if(pk.c1==null) return; S.wide=false;   /* 2026-12-21: 장을 골라 좁히면 '구약 전체'를 끈다(전에는 켜진 채 남아 좁혀지지 않았다) */ const c2=pk.c2==null?pk.c1:pk.c2, lo=Math.min(pk.c1,c2), hi=Math.max(pk.c1,c2), R={b:pk.b,c1:lo,c2:hi};
     if(pv1&&pv2){ const v1=+pv1.value, v2=+pv2.value; if(lo===hi&&v2<v1){ toast("끝 절이 시작 절보다 앞입니다."); return; } if(v1>1) R.v1=v1; if(v2<rLastVerse(pk.b,hi)) R.v2=v2; }
-    setRange(R,{user:1}); render(); scrollTo({top:0}); };
+    setRange(R,{user:1}); if(S.back&&S.mode==="verse") S.back.read=1; render(); scrollTo({top:0}); };
   m.querySelectorAll("[data-swide]").forEach(b=>b.onclick=()=>{ if(S.mode==="word") S.wwide=!!b.dataset.swide; else S.wide=!!b.dataset.swide; rr(); });
   m.querySelectorAll("[data-smode]").forEach(b=>b.onclick=()=>{ S.mode=b.dataset.smode; if(S.mode==="tool"&&S.range==="all") S.range="book"; rr(); });
   m.querySelectorAll("[data-srange]").forEach(b=>b.onclick=()=>{ S.range=b.dataset.srange; rr(); });
@@ -483,7 +509,7 @@ function bindStudy(m){
   m.querySelectorAll("[data-swi]").forEach(b=>b.onclick=()=>{ const wi=+b.dataset.swi; S.sel=S.sel===wi?-1:wi; const y=scrollY; render(); scrollTo({top:y}); });
   m.querySelectorAll("[data-sw]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); openWordSheet(+b.dataset.sw); });
   m.querySelectorAll("[data-sfold]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const a=+b.dataset.sfold; S.fold ||= {}; S.fold[a]=b.dataset.open?false:true; const y=scrollY; render(); scrollTo({top:y}); });
-  const ad=document.getElementById("sAddr"); if(ad) ad.onclick=()=>{ if(ux2()&&["start","tool","query"].includes(S.mode)) rScopeOpen(); else openAddr(); };
+  const ad=document.getElementById("sAddr"); if(ad) ad.onclick=()=>{ if(ux2()&&S.side==="res"&&S.mode!=="notes"){ if(S.resSet) rScopeOpen(); else { S.pick=true; S.pk={b:null,c1:null,c2:null}; render(); scrollTo({top:0}); } } else openAddr(); };
   const inf=document.getElementById("sInfo"); if(inf) inf.onclick=openStudyInfo;
   const cp=document.getElementById("sCPrev"), cn=document.getElementById("sCNext"); if(cp) cp.onclick=()=>{ chStep(-1); render(); scrollTo({top:0}); }; if(cn) cn.onclick=()=>{ chStep(1); render(); scrollTo({top:0}); };
   const chsR=S.R?[...SD.book[S.R.b].chs].filter(c=>c>=S.R.c1&&c<=S.R.c2).sort((x,y)=>x-y):[]; const vcGo=d=>{ const k=chsR.indexOf(S.vc)+d; if(k<0||k>=chsR.length) return; S.vc=chsR[k]; S.rv=-1; render(); scrollTo({top:0}); };
@@ -504,8 +530,9 @@ function bindStudy(m){
   const rf=m.querySelector("#rFree"); if(rf) rf.onclick=()=>{ S.wide=true; S.qc=qcNew("word"); qcSync(); S.qui="card"; S.qres=null; S.qkey=null; S.qEdit=false; S.mode="query"; S.rmode="query"; render(); scrollTo({top:0}); };
   const rfo=m.querySelector("#rFreeOff"); if(rfo) rfo.onclick=()=>{ S.wide=false; render(); };
   m.querySelectorAll("#rPickScope,#qScopeChange").forEach(b=>b.onclick=()=>rScopeOpen());   /* 2026-12-22: 범위를 바꾸는 단추는 모두 같은 시트를 연다 */
-  if(S.mode==="start"&&window.bindMapTab) bindMapTab(m);
-  if(S.mode==="start"&&window.bindReadTools) bindReadTools(m);
+  bindResearchGate(m);
+  if(S.mode==="start"&&(S.resSet||!ux2())&&window.bindMapTab) bindMapTab(m);
+  if(S.mode==="start"&&(S.resSet||!ux2())&&window.bindReadTools) bindReadTools(m);
   const rtb=m.querySelector("#rtBack"); if(rtb) rtb.onclick=()=>{ S.mode="start"; S.rmode="start"; S.rtab="flow"; render(); const el=S.rtOpen&&document.querySelector(`.rtrow[data-rtk="${S.rtOpen}"]`); if(el) el.scrollIntoView({block:"start"}); else scrollTo({top:0}); };
   m.querySelectorAll("[data-rstart]").forEach(b=>b.onclick=()=>{ const k=b.dataset.rstart; S.more=1; if(k==="adv"){ S.qui="adv"; S.qEdit=true; S.qMode="text"; S.qt=S.qt||"clause\n  word\n"; S.qkey=null; S.qres=null; S.mode="query"; S.rmode="query"; render(); scrollTo({top:0}); return; } if(k.startsWith("tool:")){ S.mode="tool"; S.tool=k.slice(5); S.sub=""; S.godv=null; } else if(k==="theory"){ S.mode="theory"; } else { const x=R_START.find(y=>y.k===k); S.mode=x.go.mode; if(x.go.tool){ S.tool=x.go.tool; S.sub=""; S.godv=null; } } if(S.mode==="tool"&&S.range==="all") S.range="book"; S.rmode=S.mode; render(); scrollTo({top:0}); });
   const rsv=m.querySelector("#rSaved"); if(rsv) rsv.onclick=()=>{ S.mode="query"; S.rmode="query"; render(); if(window.qOpenSaved) qOpenSaved(); };
@@ -535,8 +562,8 @@ function bindStudy(m){
 function srcText(){ return `${window.BIBLE&&TR_INFO.tr&&TR_INFO.tr.src?"번역 본문: "+esc(TR_INFO.tr.src)+" · ":""}원문·문법·문장 구분: BHSA (Biblia Hebraica Stuttgartensia Amstelodamensis, ETCBC, CC BY-NC 4.0) · 스트롱 번호 연결: Open Scriptures Hebrew Bible (OSHB, CC BY 4.0) · 한국어 사전 풀이: Lexicon Omnium Gentium (E. Timothy Uy, 2026, CC BY 4.0, 영어 사전을 기계 번역한 자료) · 핵심 뜻(Tyndale)·이름 설명: STEPBible-Data TBESH(Tyndale House Cambridge·STEPBible.org, CC BY 4.0, STEPBible.github.io/STEPBible-Data)를 우리말로 옮긴 참고용(이름 설명은 Tyndale 자료 부분만; Online Bible 요약 뜻풀이는 넣지 않음) · 유래·단어 정의·KJV에서 옮긴 말: Strong's Hebrew Dictionary(공개 저작물, Open Scriptures HebrewLexicon 정리본 CC BY 4.0)를 우리말로 옮긴 참고용 · 짧은 뜻과 이름 표기는 BHSA 영어 뜻과 위 사전을 바탕으로 개역개정 표기에 맞춰 정리한 참고용이며, 음역은 BHSA 음운 전사를 한글로 옮긴 참고용입니다. · 지도: 지명 위치·확실성 OpenBible.info Bible Geocoding Data(CC BY 4.0), 지형 그림·이동 경로 CBSR(AWS Terrain Tiles·Natural Earth), 지도 프로그램 Leaflet(BSD-2).`; }
 function gotoVerse(vi,wi){ const S=view.st, [b,c,v]=SD.V[vi]; const m=S.mode;
   /* 돌아갈 자리: 검색·도구 화면의 범위·조건·스크롤을 그대로 기억한다(검색 결과 S.qres 는 지우지 않으므로 복원됨) */
-  const back={mode:m,R:S.R&&{...S.R},range:S.range,wide:S.wide,wwide:S.wwide,y:scrollY,more:S.more,rtOpen:S.rtOpen,F:S.fromText||null,LR:S.lastRead,prev:S.back||null,w:m==="word"?{lex:S.lex,dom:S.dom,vs:S.vs,vt:S.vt,q:S.q,wbook:S.wbook}:null,label:m==="query"?"검색 결과":m==="word"?"낱말 검색":m==="tool"?"도구 결과":m==="compare"?"본문 비교":"전 화면"};
-  if(!S.R||S.R.b!==b||c<S.R.c1||c>S.R.c2) setRange({b,c1:c,c2:c});
+  const back={mode:m,R:S.R&&{...S.R},range:S.range,wide:S.wide,wwide:S.wwide,y:scrollY,more:S.more,rtOpen:S.rtOpen,F:S.fromText||null,rs:S.resSet,prev:S.back||null,w:m==="word"?{lex:S.lex,dom:S.dom,vs:S.vs,vt:S.vt,q:S.q,wbook:S.wbook}:null,label:m==="query"?"검색 결과":m==="word"?"낱말 검색":m==="tool"?"도구 결과":m==="compare"?"본문 비교":"전 화면"};
+  if(!S.R||S.R.b!==b||c<S.R.c1||c>S.R.c2) setRange({b,c1:c,c2:c}); else S.R={...S.R};
   S.vc=c; S.mode="verse"; S.rd="read"; S.rv=vi; S.rw=wi!=null&&SD.vOf[wi]===vi?wi:null; S.scrollV=v; S.sel=-1; S.back=back; navPush(); render(); }
 /* 통독 본문 → 원문 보기 */
 function studyOpenVerse(b,c,v){ const S=view.st; view.tab="study";

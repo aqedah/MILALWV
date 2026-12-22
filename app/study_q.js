@@ -226,7 +226,7 @@ function bindQuery(m){ const S=view.st; const rr=()=>{ const y=scrollY; render()
   m.querySelectorAll("#qCancel").forEach(b=>b.onclick=()=>qCancel());
   m.querySelectorAll("[data-qcf]").forEach(b=>b.onclick=()=>{ const k=b.dataset.qcf; if(k==="all") S.wide=true; else { const bk=+k; S.wide=false; setRange({b:bk,c1:1,c2:Math.max(...SD.book[bk].chs)}); } S.mode="query"; qExec(); render(); });
   m.querySelectorAll("[data-qdiag]").forEach(b=>b.onclick=()=>{ const R=S.qres, D=R&&R.diag; if(!D) return; const L=D.done.slice().sort((a,b)=>a.n-b.n), d=L[+b.dataset.qdiag]; if(!d) return; S.qMode="text"; S.qt=d.text; const P=qParse(d.text); if(!P.err) S.qb=qFromParse(P.root,P); S.qkey=null; qExec(); render(); });
-  m.querySelectorAll("#qPickRange").forEach(b=>b.onclick=()=>{ S.pick=true; S.pk={b:S.R?S.R.b:1,c1:null,c2:null}; render(); scrollTo({top:0}); });
+  m.querySelectorAll("#qPickRange").forEach(b=>b.onclick=()=>{ S.pick=true; S.pk={b:null,c1:null,c2:null}; render(); scrollTo({top:0}); });
   m.querySelectorAll("#qRerunNote").forEach(b=>b.onclick=()=>{ const Pn=S.qPending; if(!Pn) return; S.qPending=null; S.qFromNote=Pn.from; qExec(); render(); document.getElementById("qResults")?.scrollIntoView({block:"start"}); });
   m.querySelectorAll("[data-qq]").forEach(b=>b.onclick=()=>{ const k=b.dataset.qq; S.qEdit=false; S.qOpenQs=false; if(k==="__custom") qOpenCustom(); else qOpen(k); });
   m.querySelectorAll(".qqd").forEach(d=>d.ontoggle=()=>{ S.qOpenQs=d.open; });

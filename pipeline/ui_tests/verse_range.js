@@ -3,7 +3,7 @@ const { chromium, devices } = require('playwright'); const OUT = (process.argv[2
 (async () => { const br = await chromium.launch(); const c = await br.newContext({ ...devices['Pixel 5'] }); await c.addInitScript(() => { try { localStorage.setItem('milal-tut-seen', '1'); localStorage.setItem('milal-rtab', 'flow'); } catch (e) {} });
   const pg = await c.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message)); const W = ms => pg.waitForTimeout(ms);
   await pg.goto('http://localhost:8765/index.html', { waitUntil: 'domcontentloaded' }); await pg.waitForFunction(() => typeof SD !== 'undefined' && SD && SD.L, null, { timeout: 60000 }); await W(800);
-  await pg.evaluate(async () => { await loadBook(18); setRange({ b: 18, c1: 32, c2: 32 }); render(); }); await pg.click('.bnav [data-nav="research"]'); await W(300);
+  await pg.evaluate(async () => { await loadBook(18); setRange({ b: 18, c1: 32, c2: 32 }); render(); }); await pg.click('.bnav [data-nav="research"]'); await pg.evaluate(() => { const g = document.querySelector('[data-rgate="ch"]'); g && g.click(); }); await W(300);
   // 주소 단추 → 절까지 정하기
   await pg.click('#sAddr'); await W(300); const opt = await pg.evaluate(() => [...document.querySelectorAll('#sheetRoot [data-rsc]')].map(b => b.dataset.rsc + ':' + b.textContent));
   ok('주소 단추의 찾는 곳 창에 "절까지 정하기…"', opt.some(x => /^verse:절까지 정하기/.test(x)), JSON.stringify(opt));
@@ -27,7 +27,7 @@ const { chromium, devices } = require('playwright'); const OUT = (process.argv[2
   const mr = await pg.evaluate(() => ({ lead: document.querySelector('.rlead').textContent, n: spanVerses(stSpans()).length, first: sRef(spanVerses(stSpans())[0]), last: sRef(spanVerses(stSpans()).slice(-1)[0]) }));
   ok('장을 넘는 절 범위(욥 32:6–33:12): 안내·첫 절·끝 절', /욥기 32:6–33:12/.test(mr.lead) && /32:6/.test(mr.first) && /33:12/.test(mr.last) && mr.n === 17 + 12, JSON.stringify(mr));
   await pg.evaluate(() => { const b = document.querySelector('#sAddr'); b.click(); }); await W(200); await pg.click('#sheetRoot [data-rsc="ch"]'); await W(200);
-  ok('"이 장만"을 고르면 절 범위가 풀림', await pg.evaluate(() => !rHasV(view.st.R)));
+  ok('"본문에서 읽는 곳"을 고르면 절 범위가 풀림', await pg.evaluate(() => !rHasV(view.st.R)));
   await pg.screenshot({ path: OUT + 'vr.png' });
   ok('페이지 오류 없음', errs.length === 0, errs.join(' | '));
   console.log(R.join('\n')); console.log(`\n${R.filter(x => x.startsWith('PASS')).length}/${R.length} PASS`); await br.close(); })();

@@ -22,7 +22,7 @@ function render(){ const m=document.getElementById("main"); m.innerHTML=renderSt
 
 /* ===== 하단 탭 4개: 본문 · 구조 · 연구 · 기록 =====
    본문·구조 = mode "verse"(rd read/struct) · 연구 = mode tool/word/query/theory · 기록 = mode "notes"
-   탭을 바꿔도 보고 있던 책·장(view.st.R, vc)은 그대로입니다. */
+   본문·구조는 같은 곳을 보고, 연구 탭은 따로 정한 연구 범위를 씁니다(study_ui.js rSideSync). */
 const RESEARCH_MODES=["tool","word","query","compare","theory","start","study"];   /* start: UX 시안(preview.html)의 연구 시작 화면 — 운영에서는 쓰이지 않음 */
 function navOf(){ const S=view.st; if(S.pick||!S.entered||!S.R) return "";
   if(S.mode==="notes") return "notes"; if(RESEARCH_MODES.includes(S.mode)) return "research";
@@ -31,11 +31,12 @@ function navSync(){ const cur=navOf(); document.querySelectorAll(".bnav [data-na
 function bindNav(){ document.querySelectorAll(".bnav [data-nav]").forEach(b=>b.onclick=()=>{ if(window.selPopClose) selPopClose(); const S=view.st, k=b.dataset.nav;
   if(typeof SD==="undefined"||!SD) return;
   if(!S.R) setRange(lastRange()||{b:1,c1:1,c2:1});
+  const was=navOf(); if((was==="text"||was==="struct")&&!S.back) S.tY={k:was+S.R.b+":"+S.vc,y:scrollY};
   S.home=false; S.entered=true; S.pick=false; S.more=1;
   if(k==="text"||k==="struct"){ S.mode="verse"; S.rd=k==="text"?"read":"struct"; try{ localStorage.setItem("milal-study-vm",S.rd); }catch(e){} }
   else if(k==="research"){ S.mode=RESEARCH_MODES.includes(S.rmode)?S.rmode:(window.UX2?"start":"tool"); if(S.mode==="tool"&&S.range==="all") S.range="book"; }
   else if(k==="notes") S.mode="notes";
-  render(); scrollTo({top:0}); }); }
+  render(); const y=S.tY&&k!==was&&S.mode==="verse"&&S.tY.k===k+S.R.b+":"+S.vc?S.tY.y:0; scrollTo({top:y}); }); }
 function sheet(title,body){
   const root=document.getElementById("sheetRoot");
   root.innerHTML=`<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-head"><h3>${esc(title)}</h3><button class="iconbtn sheet-x" id="sheetX" aria-label="닫기">✕</button></div>${body}<div class="row sheet-foot"><button class="btn small" id="sheetClose">닫기</button></div></div></div>`;

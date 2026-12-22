@@ -3,7 +3,7 @@ const { chromium, devices } = require('playwright'); const OUT = (process.argv[2
 (async () => { const br = await chromium.launch(); const c = await br.newContext({ ...devices['Pixel 5'] }); await c.addInitScript(() => { try { localStorage.setItem('milal-tut-seen', '1'); localStorage.setItem('milal-nb-on', '1'); localStorage.setItem('milal-rtab', 'flow'); } catch (e) {} });
   const pg = await c.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message)); const W = ms => pg.waitForTimeout(ms);
   await pg.goto('http://localhost:8765/index.html', { waitUntil: 'domcontentloaded' }); await pg.waitForFunction(() => typeof SD !== 'undefined' && SD && SD.L && typeof anList === 'function', null, { timeout: 60000 }); await W(800);
-  await pg.evaluate(async () => { await loadBook(32); setRange({ b: 32, c1: 1, c2: 1 }); view.st.wide = false; render(); }); await pg.click('.bnav [data-nav="research"]'); await W(400);
+  await pg.evaluate(async () => { await loadBook(32); setRange({ b: 32, c1: 1, c2: 1 }); view.st.wide = false; render(); }); await pg.click('.bnav [data-nav="research"]'); await pg.evaluate(() => { const g = document.querySelector('[data-rgate="ch"]'); g && g.click(); }); await W(400);
   // 1. 문구
   const st = await pg.evaluate(() => ({ flow: [...document.querySelectorAll('.rtile[data-rstart^="tool:"] small')].map(x => x.textContent).slice(1), nb: (document.querySelector('.nbstart') || {}).textContent, guide: (document.querySelector('.nbguide .label') || {}).textContent, gq: document.querySelectorAll('.nbguide .nbq').length }));
   ok('흐름 도구 짧은 풀이(2026-11-27): 누가 말하나 · 때·곳의 단서 · 문장 꼴의 변화 · 등장인물', st.flow.join('|') === '누가 말하나|때·곳의 단서|문장 꼴의 변화|등장인물', st.flow.join('|'));

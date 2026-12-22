@@ -4,9 +4,9 @@
 const { chromium, devices } = require('playwright'); const OUT = (process.argv[2] || '.') + '/'; const R = []; const ok = (n, c, info = '') => R.push((c ? 'PASS ' : 'FAIL ') + n + (info ? ' — ' + info : ''));
 (async () => { const br = await chromium.launch(); const c = await br.newContext({ ...devices['Pixel 5'] }); const pg = await c.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message)); const W = ms => pg.waitForTimeout(ms); await c.addInitScript(() => { try { localStorage.setItem('milal-tut-seen', '1'); } catch (e) {} });
   await pg.goto('http://localhost:8765/index.html', { waitUntil: 'domcontentloaded' }); await pg.waitForFunction(() => typeof SD !== 'undefined' && SD && SD.L, null, { timeout: 60000 }); await W(800);
-  await pg.evaluate(async () => { await loadBook(32); setRange({ b: 32, c1: 1, c2: 1 }); view.st.wide = false; render(); }); await pg.click('.bnav [data-nav="research"]'); await W(400);
+  await pg.evaluate(async () => { await loadBook(32); setRange({ b: 32, c1: 1, c2: 1 }); view.st.wide = false; render(); }); await pg.click('.bnav [data-nav="research"]'); await pg.evaluate(() => { const g = document.querySelector('[data-rgate="ch"]'); g && g.click(); }); await W(400);
   const s0 = await pg.evaluate(() => ({ lead: document.querySelector('.qscope, h2.qtitle ~ p.lead') && document.querySelector('.sec .lead').textContent }));
-  ok('연구 첫 화면 안내: "살펴볼 곳은 현재 요나 1장입니다"', /살펴볼 곳은 현재 요나 1장입니다/.test(s0.lead || ''), s0.lead);
+  ok('연구 첫 화면 안내: "연구 범위는 현재 요나 1장입니다"', /연구 범위는 현재 요나 1장입니다/.test(s0.lead || ''), s0.lead);
   await pg.evaluate(() => { view.st.rtab = 'find'; render(); }); await pg.click('[data-rstart="query"]'); await W(500);
   const c0 = await pg.evaluate(() => ({ mode: view.st.mode, tgt: document.querySelectorAll('[data-qctgt]').length, card: document.querySelectorAll('.qcard').length, say: (document.querySelector('.qsay') || {}).textContent, adv: (document.querySelector('.qmodes') || {}).textContent, opt0: (document.querySelector('[data-qcs] option') || {}).textContent, anywhere: /안 어디든|아무거나/.test(document.querySelector('#sMain, main, body').textContent) }));
   ok('검색 첫 화면 = 조건 카드: "무엇을 찾으시나요? 낱말/절", 카드 1, 읽어 보면, 카드·상자·검색식 세 칸, 기본값 "조건 없음"("아무거나·안 어디든" 없음)', c0.mode === 'query' && c0.tgt === 2 && c0.card === 1 && /읽어 보면/.test(c0.say) && /카드/.test(c0.adv) && /상자/.test(c0.adv) && /검색식/.test(c0.adv) && c0.opt0 === '조건 없음' && !c0.anywhere, JSON.stringify(c0));
@@ -69,7 +69,7 @@ const { chromium, devices } = require('playwright'); const OUT = (process.argv[2
   ok('원어 분석 "이 낱말 모양으로 찾기" → 사전형(동사면 줄기·형태)이 채워진 낱말 카드 + "← 본문으로"', t.mode === 'query' && t.qc.tgt === 'word' && !!t.qc.ws[0].c.lex && t.back, JSON.stringify(t).slice(0, 300));
   await pg.click('#qcBackText'); await W(500); ok('"← 본문으로" → 본문 탭의 같은 장', await pg.evaluate(() => view.st.mode === 'verse' && view.st.R.b === 32));
   // 장면 도구: 세지 않은 봐예히와 이유
-  await pg.evaluate(() => { const S = view.st; S.mode = 'tool'; S.tool = '장면'; S.rmode = 'tool'; render(); }); await pg.click('.bnav [data-nav="research"]'); await W(500);
+  await pg.evaluate(() => { const S = view.st; setRange({ b: 32, c1: 1, c2: 1 }); S.mode = 'tool'; S.tool = '장면'; S.rmode = 'tool'; render(); }); await pg.click('.bnav [data-nav="research"]'); await pg.evaluate(() => { const g = document.querySelector('[data-rgate="ch"]'); g && g.click(); }); await W(500);
   const sc = await pg.evaluate(() => ({ txt: document.querySelector('#sToolRes').textContent, ex: document.querySelectorAll('.sexl li').length }));
   ok('장면 도구(요나 1장): 0곳이어도 "봐예히가 있지만 세지 않은 곳 3곳 — 주어가 붙어…"와 규칙 설명, 검색식 단추는 "비슷하게"', sc.ex === 3 && /세지 않은 곳 3곳/.test(sc.txt) && /주어·보어가 붙어/.test(sc.txt) && /비슷하게 찾아보기/.test(sc.txt), JSON.stringify(sc).slice(0, 200));
   await pg.screenshot({ path: OUT + 'scene_jonah1.png', fullPage: true });

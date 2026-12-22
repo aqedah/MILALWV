@@ -6,10 +6,10 @@ const { chromium, devices } = require('playwright'); const R = []; const ok = (n
   const scope = () => pg.evaluate(() => (document.querySelector('.qscope') || {}).textContent || '');
   // 1. 구약 전체로 넓혔다가 장 고르기로 34장 → 좁혀짐
   await pg.evaluate(async () => { await loadBook(18); setRange({ b: 18, c1: 32, c2: 37 }); const S = view.st; S.wide = false; S.mode = 'query'; S.rmode = 'query'; S.qui = 'card'; S.qc = qcNew('word'); qcSync(); S.qres = null; render(); });
-  await pg.click('.bnav [data-nav="research"]'); await W(300);
+  await pg.click('.bnav [data-nav="research"]'); await pg.evaluate(() => { const g = document.querySelector('[data-rgate="ch"]'); g && g.click(); }); await W(300);
   await pg.evaluate(() => { const S = view.st; S.mode = 'query'; S.rmode = 'query'; render(); }); await W(200);
   await pg.click('#sAddr'); await W(300); await pg.click('#sheetRoot >> text=구약 전체 — 39권'); await W(300);
-  const s1 = await scope(); await pg.click('#sAddr'); await W(300); await pg.click('#sheetRoot >> text=다른 책·장 고르기…'); await W(400);
+  const s1 = await scope(); await pg.click('#sAddr'); await W(300); await pg.click('#sheetRoot [data-rsc="chap"]'); await W(400);
   await pg.click('button:text-is("34")'); await pg.click('button:text-is("34")'); await pg.click('#pkGo'); await W(500);
   const s2 = await scope(); const st2 = await pg.evaluate(() => ({ R: view.st.R, wide: view.st.wide, mode: view.st.mode }));
   ok('구약 전체 → 장 고르기 34장 → "찾는 곳은 현재 욥기 34장"(구약 전체가 꺼짐)', /구약 전체/.test(s1) && /욥기 34장/.test(s2) && !st2.wide && st2.R.c1 === 34, s1 + ' → ' + s2 + ' ' + JSON.stringify(st2));
